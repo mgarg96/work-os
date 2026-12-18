@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink:      #17130d;
+    --ink-2:    #433d33;
+    --ink-3:    #726a5b;
+    --hairline: #cfc5ad;
+    --accent:   #c73a12;
+    --accent-2: #97290a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  /* Body type matches the CV: Geist sans, 10.5pt, 1.5 line-height. */
+  body {
+    font: 10.5pt/1.5 "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* ---- Header (mirrors the CV) ---- */
+  header.cl-head {
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 16pt;
+    margin-bottom: 18pt;
+  }
+  /* Only the name uses the editorial serif — same treatment as the CV. */
+  h1.name {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 30pt;
+    font-weight: 400;
+    line-height: 1.0;
+    letter-spacing: -0.015em;
+    margin: 0 0 6pt;
+    color: var(--ink);
+  }
+  .contacts {
+    font-size: 9.5pt;
+    color: var(--ink-3);
+    line-height: 1.45;
+  }
+  .contacts .contact-item { color: var(--ink-3); text-decoration: none; }
+  .contacts .contact-item:not(:last-child)::after {
+    content: " · ";
+    padding: 0 4pt;
+    color: var(--ink-3);
+    opacity: 0.55;
+  }
+
+  /* ---- To / Subject ---- */
+  .meta {
+    font-size: 9.5pt;
+    color: var(--ink-3);
+    margin: 0 0 6pt;
+    letter-spacing: 0.02em;
+  }
+  .subject {
+    font-size: 11pt;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 18pt;
+  }
+
+  /* ---- Body paragraphs (plain, body-styled) ---- */
+  p.para {
+    margin: 0 0 12pt;
+    color: var(--ink);
+  }
+  /* Sign-off line — no italic fanciness, just the same body type. */
+  p.signoff {
+    margin-top: 14pt;
+    color: var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<header class="cl-head">
+  <h1 class="name">{{NAME}}</h1>
+  <div class="contacts">{{CONTACTS}}</div>
+</header>
+
+<div class="meta">to: {{ADDRESSEE}}</div>
+<div class="subject">{{SUBJECT}}</div>
+
+{{BODY}}
+
+</body>
+</html>

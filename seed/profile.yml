@@ -1,0 +1,218 @@
+personal:
+  fullName: Madhur Garg
+  headline: Product Leader | Full Stack Builder
+  email: hello@madhurgarg.com
+  phone: +91 77740 49811
+  location: Gurgaon, India · Open to relocate
+  links:
+    - label: Portfolio
+      url: https://madhurgarg.com
+    - label: LinkedIn
+      url: linkedin.com/in/madhurgarg
+    - label: GitHub
+      url: github.com/madhurgarg
+experience:
+  - id: alation
+    role: Senior Product Manager, Lineage
+    org: Alation
+    location: Remote, India
+    from: Jun 2026
+    to: Present
+    summary: >-
+      Own Data Lineage for Alation's enterprise data-governance platform (AIOS). Rebuilt the roadmap from a reactive,
+      support-driven model into a data-backed strategy, defined the product's North Star Metric, and drove Lineage
+      Co-Pilot toward GA.
+    bullets:
+      - >-
+        Rebuilt the Lineage roadmap from zero: analyzed 319 Salesforce cases across 129 accounts, consolidating into
+        10 strategic problem spaces and 10 prioritized product bets.
+      - >-
+        Defined the product's North Star Metric (Lineage Consumption × Trust Score) and a 15-story Epic/Story roadmap
+        framework spanning Consumption and Creation.
+      - >-
+        Drove Lineage Co-Pilot (self-service AI troubleshooting agent) from beta toward GA — +32% conversation
+        adoption — with a 90-95% reliability bar gating further rollout.
+      - >-
+        Built and maintain a 9-competitor lineage capability matrix (vs. Collibra, Atlan, Informatica, IBM Manta)
+        informing roadmap investment.
+      - >-
+        Owned AIOS Lineage go-to-market (webpage, deck, demo) as part of a 6-product company-wide platform launch.
+      - >-
+        Manage ~$450K+/year in partner connector spend (CData, Informatica, Logan Data); scoped an in-house build plan
+        projecting ~$116K/year in savings.
+  - id: inc42
+    role: Head of Product, Datalabs
+    org: Inc42 Media
+    location: Delhi, India
+    from: Jan 2024
+    to: May 2026
+    summary: >-
+      Conceptualised, launched, and scaled Inc42 Datalabs, a startup Intelligence Platform, from zero into a revenue
+      generating SaaS product. PLG-driven, AI-augmented (Ask Datalabs), zero ad spend.
+    bullets:
+      - >-
+        Generated 50L+ ARR with 200K+ monthly visits and 50K+ MAU at 30% MoM retention, entirely PLG-driven, zero ad
+        spend, within 2 years.
+      - >-
+        Built and lead a 10-person cross-functional team across product, engineering, AI/data pipeline, QA, design,
+        growth, and data.
+      - >-
+        Architected the full stack: Next.js on Vercel, Go on Azure, MySQL + Elasticsearch (5 indices) + Redis, BigQuery
+        → PySpark → PostgreSQL → Kafka data pipeline.
+      - >-
+        Built Ask Datalabs AI, a conversational intelligence using Vector RAG + ElasticSearch + Perplexity Sonar for
+        Scout Reports and cited Q&A.
+      - >-
+        Designed PLG monetisation (7+7 day Pro trial, tiered credit system, Free/Pro/Team users) and a 42-event
+        analytics framework across PostHog, Customer.io, GA4.
+  - id: shopclips
+    role: Co-founder
+    org: ShopClips
+    location: Gurgaon, India
+    from: Dec 2022
+    to: Dec 2023
+    summary: >-
+      Founded a Shopify app that brought short shoppable videos to D2C product pages. 50 D2C brands, INR 50L raised.
+      Ceased operations after one year when funded incumbents and the AI-driven shift in SaaS funding made venture-scale
+      returns unviable.
+    bullets:
+      - Onboarded 50 D2C brands as customers. Secured INR 50L in angel funding from a BITS Pilani alum.
+      - >-
+        Built a Shopify app with short shoppable clips + Instagram-style stories with near-zero additional page-load
+        cost (progressive video loading on CloudFront CDN).
+      - >-
+        Led full-stack founder execution: product architecture, GTM through D2C offline events, fundraising, hiring,
+        sales, and the shutdown decision.
+  - id: sharechat
+    role: Product Manager, Real Money Gaming
+    org: ShareChat
+    location: Bangalore, India
+    from: Oct 2020
+    to: Oct 2022
+    summary: >-
+      Built and scaled ShareChat's fantasy sports platform from 1Cr to 30Cr monthly GMV through a 10,000+ retail outlet
+      network across 50+ cities. Joined as Business Analyst, promoted to Product Manager skipping one level.
+    bullets:
+      - Scaled GMV from 1Cr to 30Cr/month (30× in 24 months) at sustained 20% MoM growth.
+      - >-
+        Built and managed a 10,000+ retail-outlet network across 10+ states and 50+ cities, cracked a ~Rs 100 CAC, 5×
+        cheaper than Dream11's digital acquisition.
+      - >-
+        Enabled closed-rooms recharges for ShareChat's 160M+ MAU platform, making the retail channel a primary revenue
+        lever for the parent company.
+      - >-
+        Designed cross-platform distribution flows across ShareChat (160M+ MAU) and Moj, plus creator campaigns and ad
+        integrations.
+  - id: viacom18
+    role: Senior Business Analyst, Data Science & Product
+    org: Viacom18
+    location: Mumbai, India
+    from: Jul 2018
+    to: Oct 2020
+    summary: >-
+      First intern from BITS Pilani to receive a PPO. Learnt the foundational analytical rigor that underpins every
+      later role, working with 50TB+ of viewership data across Colors TV, MTV India, and Voot.
+    bullets:
+      - >-
+        Won 'Most Innovative Idea' award for an industry-first TV-digital audience overlap framework, a CEO-led
+        initiative built solo, analysing 50TB+ data.
+      - >-
+        Contributed to the Voot Select launch (1L paying subscribers in week 1, 40% monthly renewal) through
+        data-informed content strategy and localization.
+      - >-
+        Drove 30% improvement in CTR conversion for brand campaigns, led voice translation across multiple Indian
+        languages for Tier-2/3 reach.
+      - Delivered content insight dashboards for Roadies, Love School, Splitsvilla, KKK, adopted across the org.
+education:
+  - id: edu-bits
+    school: BITS Pilani
+    degree: B.E Electronics + Msc Economics
+    from: '2014'
+    to: '2019'
+    notes: Dual degree program.
+skills:
+  Product:
+    - Product strategy & roadmap
+    - PLG / reverse trials / freemium
+    - Zero-to-one
+    - B2B SaaS
+    - B2C marketplaces
+    - B2C Consumer
+    - Enterprise B2B SaaS
+    - North Star Metric / OKR design
+    - Data-driven prioritization (case analysis at scale)
+    - Competitive intelligence
+  AI & Data:
+    - RAG / vector search
+    - GPT-class LLMs
+    - Elasticsearch
+    - BigQuery
+    - PySpark
+    - PostgreSQL
+    - Kafka
+    - Audience analytics
+    - Unit economics
+    - Data lineage / data governance
+    - AI agents (Co-Pilot / agentic product features)
+  Engineering:
+    - Go
+    - Next.js / React
+    - TypeScript
+    - MySQL
+    - Redis
+    - Vercel / Azure / GCP
+    - Shopify app dev
+    - CloudFront CDN
+  Growth & Ops:
+    - Offline distribution networks
+    - Founder-led GTM
+    - Sales & enterprise onboarding
+    - PostHog / GA4 / Customer.io
+    - OKRs / SLAs
+    - Field-force ops
+  Leadership:
+    - Cross-functional teams (10+)
+    - Hiring & onboarding
+    - Vendor / agency partnerships
+    - Investor relations
+projects:
+  - id: proj-lineage-strategy
+    name: Alation Lineage Strategy & Roadmap
+    url: alation.com/aios/lineage
+    summary: >-
+      Rebuilt Alation's Data Lineage roadmap from a reactive, support-driven model into an evidence-backed strategy:
+      analyzed 319 Salesforce cases across 129 accounts into 10 strategic problem spaces and 10 prioritized product
+      bets, defined the product's North Star Metric (Lineage Consumption × Trust Score), and drove Lineage Co-Pilot
+      from beta toward GA (+32% adoption). Owned the AIOS Lineage go-to-market (webpage, deck, demo) as part of a
+      6-product company-wide platform launch.
+  - id: proj-datalabs
+    name: Inc42 Datalabs
+    url: inc42.com/datalabs
+    summary: >-
+      Built and scaled a B2B SaaS intelligence platform within a media company with full ownership across product, AI
+      systems, PLG monetisation, analytics, enterprise sales, compliance, and team building; designed the end-to-end PLG
+      funnel from organic traffic to paid conversion, using product-led outbound driven by behavioural analytics,
+      improved retention by 30% MoM through personalised feeds, saved searches, and lifecycle alerts, competing with
+      Tracxn, CB Insights, and PitchBook through differentiated India regulatory lens, proprietary editorial
+      intelligence, and AI-native systems.
+  - id: proj-ask-datalabs
+    name: Ask Datalabs (Production RAG)
+    url: inc42.com/ask
+    summary: >-
+      Built an AI agent system that generated 12-section AI investment reports with evals. Designed the end-to-end
+      69-node agentic pipeline across retrieval, orchestration, synthesis, citation enforcement, and streaming; reduced
+      latency through query decomposition bypass and hybrid retrieval architecture, cutting embedding costs ~5× while
+      maintaining response quality. Owned the core product architecture decisions spanning eval frameworks, latency
+      budgets, monetisation logic, and AI reliability.
+notes: >-
+  I'm a product leader with 8+ years of experience. I'm currently Senior Product Manager, Lineage at Alation, where I
+  rebuilt the Lineage roadmap from a reactive, support-driven model into an evidence-backed strategy (319 Salesforce
+  cases across 129 accounts analyzed into 10 strategic bets), defined the product's North Star Metric, and drove an AI
+  agent (Lineage Co-Pilot) from beta toward GA. I bring enterprise B2B SaaS and data governance/infrastructure depth.
+
+  Before that, I ran Datalabs at Inc42 as Head of Product, reporting to the founder, leading a 10-person
+  cross-functional team, and operating the equivalent of a startup inside a media company. I'm technically deep for a
+  PM: I designed a multi-tech, multi-cloud data pipeline, shipped a production RAG system, and authored a 42-event
+  analytics schema across 9 destinations.
+
+  Portfolio: madhurgarg.com

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Preview · CV</title>
+</head>
+<body>
+<div id="root">Loading…</div>
+<script src="render.js"></script>
+<script>
+(async () => {
+  const [tpl, doc] = await Promise.all([
+    fetch("cv-template.html").then(r => r.text()),
+    fetch("sample-cv.json").then(r => r.json()),
+  ]);
+  const profile = {
+    name: "Madhur Garg",
+    headline: "Product Leader | Full Stack Builder",
+    contacts: [
+      { label: "Location", value: "Bengaluru, IN" },
+      { label: "Email",    value: "hi@madhurgarg.com", href: "mailto:hi@madhurgarg.com" },
+      { label: "Phone",    value: "+91 98xxx xxxxx" },
+      { label: "Web",      value: "madhurgarg.com",   href: "https://madhurgarg.com" },
+      { label: "LinkedIn", value: "linkedin.com/in/madhurgarg", href: "https://linkedin.com/in/madhurgarg" },
+    ],
+  };
+  const html = TailorRender.renderCV(tpl, profile, doc);
+  document.open(); document.write(html); document.close();
+})();
+</script>
+</body>
+</html>

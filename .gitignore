@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+.DS_Store
+*.log
+.workos-backup/
+incoming-jobs/
+Claude outputs/
+.workop/

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink:        #17130d;
+    --ink-2:      #433d33;
+    --ink-3:      #726a5b;
+    --hairline:   #cfc5ad;
+    --accent:     #c73a12;
+    --accent-2:   #97290a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font: 10.5pt/1.5 "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    orphans: 3;
+    widows: 3;
+  }
+  .page { max-width: 100%; }
+
+  /* ---- Header ---- */
+  header.cv-head {
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 16pt;
+    margin-bottom: 18pt;
+  }
+  h1.name {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 30pt;
+    font-weight: 400;
+    line-height: 1.0;
+    letter-spacing: -0.015em;
+    margin: 0 0 6pt;
+    color: var(--ink);
+  }
+  .headline {
+    font-size: 11.5pt;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+    margin: 0 0 12pt;
+  }
+  .contacts {
+    font-size: 9.5pt;
+    color: var(--ink-3);
+    line-height: 1.45;
+  }
+  .contacts .contact-item { color: var(--ink-3); text-decoration: none; }
+  .contacts .contact-item:not(:last-child)::after {
+    content: " · ";
+    padding: 0 4pt;
+    color: var(--ink-3);
+    opacity: 0.55;
+  }
+
+  /* ---- Sections ----
+     Note: NO `page-break-inside: avoid` on the section itself. With it on,
+     if Work-experience couldn't fit on the current page, the whole section
+     jumped to page 2 leaving a giant gap below About. We let sections split
+     naturally and only protect individual entries from splitting. */
+  section.sec { margin-bottom: 14pt; }
+  h2.sec-h {
+    font-size: 9.5pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin: 0 0 8pt;
+    padding-bottom: 4pt;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  /* ---- Summary (matches body type for readability) ---- */
+  p.summary {
+    margin: 0;
+    color: var(--ink);
+    /* inherits body font / size / line-height */
+  }
+
+  /* ---- Job-style entries ---- */
+  .entry { margin-bottom: 11pt; page-break-inside: avoid; }
+  .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12pt;
+    margin-bottom: 3pt;
+  }
+  .entry-role { font-weight: 600; font-size: 11pt; color: var(--ink); }
+  .entry-org  { color: var(--accent-2); font-weight: 500; font-size: 11pt; }
+  .entry-when { color: var(--ink-3); font-size: 9.5pt; font-feature-settings: "tnum"; white-space: nowrap; }
+  ul.bullets { margin: 4pt 0 0; padding-left: 14pt; color: var(--ink); }
+  ul.bullets li { margin: 2pt 0; }
+
+  /* ---- Key-value entries ---- */
+  dl.kvs {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 110pt 1fr;
+    row-gap: 5pt;
+    column-gap: 12pt;
+  }
+  dl.kvs dt { font-weight: 600; color: var(--ink); font-size: 10.5pt; }
+  dl.kvs dd { margin: 0; color: var(--ink-2); font-size: 10.5pt; }
+
+  /* ---- Print tightening ---- */
+  @media print {
+    body { font-size: 10pt; }
+    section.sec { margin-bottom: 12pt; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cv-head">
+    <h1 class="name">{{NAME}}</h1>
+    <p class="headline">{{HEADLINE}}</p>
+    <div class="contacts">{{CONTACTS}}</div>
+  </header>
+
+  {{BODY}}
+
+</div>
+</body>
+</html>

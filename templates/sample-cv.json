@@ -1,0 +1,116 @@
+{
+  "id": "doc_cv_sample",
+  "type": "cv",
+  "appId": "app_sample",
+  "title": "CV — Sequoia India",
+  "sections": [
+    {
+      "id": "summary",
+      "name": "Summary",
+      "entries": [
+        {
+          "kvs": [
+            [
+              "Summary",
+              "Product leader who builds the business, not just the product — full P&L ownership at Inc42 Datalabs (50L+ ARR in 2 years, zero ad spend), technical depth across BigQuery → PySpark → PostgreSQL → Kafka pipelines, production RAG via GPT + Vector + Elasticsearch, and a 10,000-outlet offline distribution network at ShareChat's Jeet11. Targeting Founders Office / Senior PM roles where product, data infrastructure, and GTM are owned by the same person."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "name": "Work experience",
+      "entries": [
+        {
+          "role": "Head of Product, Datalabs",
+          "org": "Inc42 Media",
+          "when": "Jan 2024 — Present",
+          "bullets": [
+            "Conceptualized, launched, and scaled Inc42 Datalabs from zero to 50L+ ARR with 200K+ monthly visits and 50K+ MAU at 30% MoM retention — entirely PLG-driven, zero ad spend, within 2 years.",
+            "Built and lead a 10-person cross-functional team across product, engineering (Go + Next.js), AI/data pipeline, QA, design, growth, and data.",
+            "Architected the full stack: Next.js on Vercel, Go on Azure, MySQL + Elasticsearch (5 indices) + Redis, BigQuery → PySpark → PostgreSQL → Kafka data pipeline.",
+            "Built Ask Datalabs AI — conversational intelligence using GPT-5.2 + Vector RAG + Elasticsearch + Perplexity Sonar for Scout Reports and cited Q&A.",
+            "Designed PLG monetization (14-day reverse Pro trial, tiered credit system, Free/Pro/Team) and a 42-event analytics framework across PostHog, Customer.io, GA4."
+          ]
+        },
+        {
+          "role": "CEO, Co-founder",
+          "org": "ShopClips",
+          "when": "Dec 2022 — Dec 2023",
+          "bullets": [
+            "Onboarded 50 D2C brands as customers — 20 in the first 3 months, 30 more in the next 2 (pre-Diwali surge).",
+            "Secured INR 50L in funding from a BITS Pilani alum running a tech agency in Chennai who shared the product vision.",
+            "Built a Shopify app with short shoppable clips + Instagram-style stories with near-zero additional page-load cost (progressive video loading on CloudFront CDN).",
+            "Led full-stack founder execution: product architecture, GTM through D2C offline events, fundraising, hiring, sales, and the shutdown decision."
+          ]
+        },
+        {
+          "role": "Product Manager, Real Money Gaming (Jeet11)",
+          "org": "ShareChat",
+          "when": "Oct 2020 — Oct 2022",
+          "bullets": [
+            "Scaled Jeet11 GMV from 1Cr to 30Cr/month (30× in 24 months) at sustained 20% MoM growth.",
+            "Built and managed a 10,000+ retail-outlet network across 10+ states and 50+ cities — cracked a ~Rs 100 CAC, 5× cheaper than Dream11's digital acquisition.",
+            "Enabled closed-rooms recharges for ShareChat's 160M+ MAU platform — making the RMG vertical a primary revenue lever for the parent company, not just a standalone P&L.",
+            "Promoted from Business Analyst to Product Manager in ~1.5 years — skipping one level — on the back of unit-economics models and operational dashboards."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "name": "Projects",
+      "entries": [
+        {
+          "role": "Inc42 Datalabs",
+          "org": "inc42.com/datalabs",
+          "when": "",
+          "bullets": [
+            "Built and scaled a B2B SaaS intelligence platform within a media company with full ownership across product, AI systems, PLG monetisation, analytics, enterprise sales, compliance, and team building.",
+            "Designed the end-to-end PLG funnel from organic traffic to paid conversion; improved retention by 30% MoM through personalised feeds, saved searches, and lifecycle alerts."
+          ]
+        },
+        {
+          "role": "Ask Datalabs (Production RAG)",
+          "org": "inc42.com/ask",
+          "when": "",
+          "bullets": [
+            "Built an AI agent system that generated 12-section AI investment reports with evals; designed a 69-node agentic pipeline across retrieval, orchestration, synthesis, citation enforcement, and streaming.",
+            "Reduced latency through query decomposition bypass and hybrid retrieval architecture, cutting embedding costs ~5× while maintaining response quality."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "entries": [
+        {
+          "kvs": [
+            [
+              "BITS Pilani",
+              "B.E Electronics + M.Sc Economics, 2014 — 2019. Dual degree program."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "name": "Skills",
+      "entries": [
+        {
+          "kvs": [
+            ["Product",     "Product strategy & roadmap, PLG / reverse trials / freemium, Zero-to-one, B2B SaaS, B2C marketplaces, B2C consumer"],
+            ["AI & Data",   "RAG / vector search, GPT-class LLMs, Elasticsearch, BigQuery, PySpark, PostgreSQL, Kafka, audience analytics, unit economics"],
+            ["Engineering", "Go, Next.js / React, TypeScript, MySQL, Redis, Vercel / Azure / GCP, Shopify app dev, CloudFront CDN"],
+            ["Growth & Ops","Offline distribution networks, founder-led GTM, sales & enterprise onboarding, PostHog / GA4 / Customer.io, OKRs / SLAs, field-force ops"],
+            ["Leadership",  "Cross-functional teams (10+), hiring & onboarding, vendor / agency partnerships, investor relations"]
+          ]
+        }
+      ]
+    }
+  ],
+  "approvedAt": null
+}
