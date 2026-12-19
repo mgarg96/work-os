@@ -1169,7 +1169,7 @@ const CPWTweaks = ({state, dispatch}) => {
   }, [t.density]);
 
   const resetData = () => {
-    if (confirm("Reset all local data and reload? This wipes applications, documents, and logs.")) {
+    if (confirm("Reset applications, candidates, postings, documents, logs and exports, then reload? Your profile and experience corpus are kept.")) {
       resetState();
       window.location.reload();
     }

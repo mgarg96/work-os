@@ -8,7 +8,7 @@
 //   data/logs.jsonl
 //   data/exports/{appId}/{ts}-{cv|cl}.pdf
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, writeFile, unlink, rm, copyFile, appendFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile, unlink, rm, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,7 +17,6 @@ import yaml from "js-yaml";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot  = path.resolve(__dirname, "..");
 const dataDir   = path.join(repoRoot, "data");
-const seedDir   = path.join(repoRoot, "seed");
 
 const paths = {
   profile:        path.join(dataDir, "profile.yml"),
@@ -55,43 +54,17 @@ export const DEFAULT_FILTERS = {
 
 export async function ensureLayout() {
   await mkdir(dataDir, { recursive: true });
-  for (const dir of [paths.applicationsDir, paths.documentsDir, paths.postingsDir, paths.exportsDir, paths.experienceDir]) {
+  for (const dir of [paths.applicationsDir, paths.candidatesDir, paths.documentsDir, paths.postingsDir, paths.exportsDir, paths.experienceDir]) {
     await mkdir(dir, { recursive: true });
   }
   if (!existsSync(paths.profile)) {
-    const seed = path.join(seedDir, "profile.yml");
-    if (existsSync(seed)) {
-      await copyFile(seed, paths.profile);
-    } else {
-      await writeFile(paths.profile, yaml.dump(emptyProfile(), { sortKeys: false }), "utf8");
-    }
+    // No seed/ anymore: a fresh setup starts from an empty profile (edit it in
+    // the app, or clone the repo, which carries data/profile.yml). The real
+    // profile + corpus are git-tracked, not copied from a baseline.
+    await writeFile(paths.profile, yaml.dump(emptyProfile(), { sortKeys: false }), "utf8");
   }
   if (!existsSync(paths.logsFile)) {
     await writeFile(paths.logsFile, "", "utf8");
-  }
-  await ensureExperienceLayout();
-}
-
-async function ensureExperienceLayout() {
-  const seed = path.join(seedDir, "experience");
-  const dst = paths.experienceDir;
-  // Only seed when manifest is missing; partial copies are left alone.
-  if (existsSync(path.join(dst, "manifest.json"))) return;
-  if (!existsSync(seed)) return;
-  await copyDirRecursive(seed, dst);
-}
-
-async function copyDirRecursive(src, dst) {
-  const { readdir, lstat, mkdir, copyFile, symlink, readlink } = await import("node:fs/promises");
-  await mkdir(dst, { recursive: true });
-  for (const entry of await readdir(src)) {
-    if (entry === ".DS_Store") continue;
-    const sp = path.join(src, entry);
-    const dp = path.join(dst, entry);
-    const st = await lstat(sp);
-    if (st.isDirectory()) await copyDirRecursive(sp, dp);
-    else if (st.isSymbolicLink()) await symlink(await readlink(sp), dp);
-    else await copyFile(sp, dp);
   }
 }
 
@@ -396,8 +369,22 @@ export async function reconcileOrphanedGenerations() {
 }
 
 // ---- Reset ----
+// "Reset everything" (Tweaks panel). Clears the generated / transient data —
+// applications, candidates, documents, postings, exports, traces, logs and
+// board filters — but KEEPS the durable, git-tracked source of truth
+// (profile.yml and the experience corpus) and the LinkedIn browser profile.
+// There is no seed/ to restore from anymore.
 export async function wipeAll() {
-  await rm(dataDir, { recursive: true, force: true });
+  await Promise.all([
+    rm(paths.applicationsDir, { recursive: true, force: true }),
+    rm(paths.candidatesDir,   { recursive: true, force: true }),
+    rm(paths.documentsDir,    { recursive: true, force: true }),
+    rm(paths.postingsDir,     { recursive: true, force: true }),
+    rm(paths.exportsDir,      { recursive: true, force: true }),
+    rm(path.join(dataDir, "traces"), { recursive: true, force: true }),
+    rm(paths.logsFile,    { force: true }),
+    rm(paths.filtersFile, { force: true }),
+  ]);
   await ensureLayout();
 }
 

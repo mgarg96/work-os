@@ -225,8 +225,9 @@ ordering (see file comment).
   to the JD. The CV uses them **only in the Summary/About** (full generation
   and `regenerateCvSummary`, via `forCvSummary`), blending them with
   quantified achievements; Experience/Projects/Skills stay achievement-only.
-- `experience/` — the deep professional corpus, seeded from `seed/experience/`
-  on first run. Two layers:
+- `experience/` — the deep professional corpus. Git-tracked (one of the two
+  `data/` paths that are, the other being `profile.yml`); created empty on a
+  truly fresh setup, otherwise it comes with the repo. Two layers:
     - `experience/manifest.json` — `{experiences: {slug: {company, role, duration, topics, fileIndex}}, slugs[]}`
     - `experience/{slug}/{overview,case-study,projects,metrics,skills,challenges,team-and-scope,tools-and-stack}.md`
       — 8 markdown files per employer
@@ -633,9 +634,12 @@ old `#/debug…` links are redirected by `parseRoute` in `app.jsx`.
   the editor never shows them: `routes/docs.mjs` calls
   `render.mjs#stripMarkers` on every PATCH, and `pdf.mjs` strips again at
   render time.
-- Everything in `data/` is replaceable. Tweaks panel "Reset everything"
-  wipes it and re-seeds `profile.yml` from `seed/profile.yml` and
-  `experience/` from `seed/experience/`.
+- `data/` is runtime state and gitignored, EXCEPT `data/profile.yml` and
+  `data/experience/`, which git tracks as the durable source of truth (there
+  is no `seed/` anymore — retired 19 Dec 2026). Tweaks panel "Reset
+  everything" (`wipeAll`) clears only the generated data (applications,
+  candidates, documents, postings, exports, traces, logs, filters) and keeps
+  the profile + corpus and the browser profile.
 - Inverse log kinds currently handled by `POST /api/logs/:id/revert`:
     - `stage-move` — board column move (`routes/apps.mjs`)
     - `profile-replace` — full profile PUT (`routes/profile.mjs`)

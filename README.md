@@ -44,12 +44,9 @@ customprofile.work/
 │   ├── routes/                   # one file per resource
 │   └── prompts/                  # LLM system prompts
 ├── templates/                    # cv-template.html, cl-template.html
-├── seed/
-│   ├── profile.yml               # starter profile (copied to data/ on first run)
-│   └── experience/               # per-employer corpus (manifest + 8 .md per employer)
-└── data/                         # all runtime state — gitignored
-    ├── profile.yml               # your professional context (hand-editable)
-    ├── experience/               # per-employer corpus, copied from seed/ on first run
+└── data/                         # runtime state (gitignored EXCEPT the two below)
+    ├── profile.yml               # your professional context — git-tracked
+    ├── experience/               # per-employer corpus — git-tracked
     │   ├── manifest.json
     │   ├── pre_inc42.md
     │   └── {slug}/{overview,case-study,projects,metrics,skills,challenges,team-and-scope,tools-and-stack}.md
@@ -134,8 +131,11 @@ straight to the extractor; everything downstream works the same.
 
 ## Reset
 
-The Tweaks panel (bottom-right) → "Reset everything" wipes `data/` and
-re-seeds `profile.yml`. PDFs in `data/exports/` are also removed.
+The Tweaks panel (bottom-right) → "Reset everything" clears the generated
+data — applications, candidates, postings, documents, logs, exports and
+board filters — but **keeps** `data/profile.yml` and `data/experience/`
+(your git-tracked source of truth). There is no separate baseline to restore
+from; the profile and corpus live in git.
 
 ## Troubleshooting
 
