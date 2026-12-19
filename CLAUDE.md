@@ -636,10 +636,10 @@ old `#/debug…` links are redirected by `parseRoute` in `app.jsx`.
   render time.
 - `data/` is runtime state and gitignored, EXCEPT `data/profile.yml` and
   `data/experience/`, which git tracks as the durable source of truth (there
-  is no `seed/` anymore — retired 19 Dec 2026). Tweaks panel "Reset
-  everything" (`wipeAll`) clears only the generated data (applications,
-  candidates, documents, postings, exports, traces, logs, filters) and keeps
-  the profile + corpus and the browser profile.
+  is no `seed/` anymore — retired 19 Dec 2026). There is no in-app reset: the
+  "Reset everything" button, the frontend `resetState`/`RESET` action and the
+  `DELETE /api/state` endpoint (+ `store.mjs#wipeAll`) were all removed
+  (19 Dec 2026). A wipe, if ever needed, is done by hand.
 - Inverse log kinds currently handled by `POST /api/logs/:id/revert`:
     - `stage-move` — board column move (`routes/apps.mjs`)
     - `profile-replace` — full profile PUT (`routes/profile.mjs`)

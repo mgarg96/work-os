@@ -131,11 +131,9 @@ straight to the extractor; everything downstream works the same.
 
 ## Reset
 
-The Tweaks panel (bottom-right) → "Reset everything" clears the generated
-data — applications, candidates, postings, documents, logs, exports and
-board filters — but **keeps** `data/profile.yml` and `data/experience/`
-(your git-tracked source of truth). There is no separate baseline to restore
-from; the profile and corpus live in git.
+There is no in-app reset. Your profile and experience corpus live in git
+(`data/profile.yml`, `data/experience/`); everything else under `data/` is
+local disposable state you can clear by hand if you ever need a clean slate.
 
 ## Troubleshooting
 

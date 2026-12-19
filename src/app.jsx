@@ -326,9 +326,6 @@ function reducer(state, action) {
     case "CLEAR_FILTERS":
       return {...state, filters: DEFAULT_FILTERS()};
 
-    case "RESET":
-      return SEED();
-
     case "HYDRATE": {
       // Defensive: an older /api/state response may lack `filters`. Seed it
       // from defaults so consumers never have to null-check.
@@ -1002,8 +999,6 @@ const App = () => {
         apiFetch(`/apps/${action.id}`, {method: "PATCH", body: {stage: action.stage}}).catch(() => {});
       } else if (action.type === "ADD_LOG") {
         apiFetch("/logs", {method: "POST", body: action.log}).catch(() => {});
-      } else if (action.type === "RESET") {
-        apiFetch("/state", {method: "DELETE"}).catch(() => {});
       } else if (action.type === "SET_FILTER" || action.type === "CLEAR_FILTERS") {
         // Debounce so rapid sidebar clicks collapse into a single PUT.
         if (filtersPutTimer.current) clearTimeout(filtersPutTimer.current);
@@ -1168,13 +1163,6 @@ const CPWTweaks = ({state, dispatch}) => {
     if (t.density !== state.settings.density) dispatch({type: "UPDATE_SETTINGS", value: {density: t.density}});
   }, [t.density]);
 
-  const resetData = () => {
-    if (confirm("Reset applications, candidates, postings, documents, logs and exports, then reload? Your profile and experience corpus are kept.")) {
-      resetState();
-      window.location.reload();
-    }
-  };
-
   return (
     <TweaksPanel title="Tweaks">
       <TweakSection title="Density" subtitle="Trades vertical breathing room for screens-per-minute.">
@@ -1182,10 +1170,6 @@ const CPWTweaks = ({state, dispatch}) => {
           {value: "comfortable", label: "Comfortable"},
           {value: "compact",     label: "Compact"},
         ]}/>
-      </TweakSection>
-
-      <TweakSection title="Local data" subtitle={`${state.applications.length} applications · ${state.logs.length} log entries`}>
-        <TweakButton onClick={resetData} variant="danger">Reset everything</TweakButton>
       </TweakSection>
     </TweaksPanel>
   );

@@ -626,11 +626,6 @@ function isActiveGen(app) {
 // Persistence is per-action via the API now. Kept as a no-op for callers.
 function saveState(_s) {}
 
-async function resetState() {
-  try { localStorage.removeItem(STORE_KEY); } catch {}
-  try { await apiFetch("/state", {method: "DELETE"}); } catch {}
-}
-
 // Band helpers — used by both the sidebar filter rail and the cards. Pure
 // functions so they can be called from any consumer without context. Bands
 // are computed from the raw field, never persisted on the app record.
@@ -794,4 +789,4 @@ function isDefaultSort(filters) {
       && (filters?.pinnedFirst ?? true) === true;
 }
 
-Object.assign(window, {SEED, STORE_KEY, loadState, saveState, resetState, apiFetch, API_BASE, DEFAULT_FILTERS, headcountBand, fitBand, salaryBand, SORT_OPTIONS, sortApps, isDefaultSort});
+Object.assign(window, {SEED, STORE_KEY, loadState, saveState, apiFetch, API_BASE, DEFAULT_FILTERS, headcountBand, fitBand, salaryBand, SORT_OPTIONS, sortApps, isDefaultSort});

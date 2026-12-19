@@ -368,26 +368,6 @@ export async function reconcileOrphanedGenerations() {
   return n;
 }
 
-// ---- Reset ----
-// "Reset everything" (Tweaks panel). Clears the generated / transient data —
-// applications, candidates, documents, postings, exports, traces, logs and
-// board filters — but KEEPS the durable, git-tracked source of truth
-// (profile.yml and the experience corpus) and the LinkedIn browser profile.
-// There is no seed/ to restore from anymore.
-export async function wipeAll() {
-  await Promise.all([
-    rm(paths.applicationsDir, { recursive: true, force: true }),
-    rm(paths.candidatesDir,   { recursive: true, force: true }),
-    rm(paths.documentsDir,    { recursive: true, force: true }),
-    rm(paths.postingsDir,     { recursive: true, force: true }),
-    rm(paths.exportsDir,      { recursive: true, force: true }),
-    rm(path.join(dataDir, "traces"), { recursive: true, force: true }),
-    rm(paths.logsFile,    { force: true }),
-    rm(paths.filtersFile, { force: true }),
-  ]);
-  await ensureLayout();
-}
-
 // ---- Assemble full state for the frontend reducer ----
 export async function assembleState() {
   const [profile, applications, docs, logs, filters] = await Promise.all([
