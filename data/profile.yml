@@ -1,0 +1,379 @@
+personal:
+  fullName: Madhur Garg
+  headline: Product Leader | Full Stack Builder | Ex-Founder | Speaker | BITS Pilani
+  email: garg.madhur96@gmail.com
+  phone: +91 77740 49811
+  location: Bangalore, India
+  links:
+    - label: Portfolio
+      url: https://madhurgarg.com
+    - label: LinkedIn
+      url: https://www.linkedin.com/in/madhurgarg96/
+    - label: GitHub
+      url: https://github.com/mgarg96
+experience:
+  - id: alation
+    role: Senior Product Manager, Lineage
+    org: Alation
+    location: Remote, India
+    from: Jun 2026
+    to: Present
+    summary: >-
+      Own Data Lineage for Alation's enterprise data-governance platform (AIOS). Rebuilt the roadmap from a reactive,
+      support-driven model into a data-backed strategy, defined the product's North Star Metric, and drove Lineage
+      Co-Pilot toward GA.
+    bullets:
+      - >-
+        Rebuilt the Lineage roadmap from zero: analyzed 319 Salesforce cases across 129 accounts, consolidating into 10
+        strategic problem spaces and 10 prioritized product bets.
+      - >-
+        Defined the product's North Star Metric (Lineage Consumption × Trust Score) and a 15-story Epic/Story roadmap
+        framework spanning Consumption and Creation.
+      - >-
+        Drove Lineage Co-Pilot (self-service AI troubleshooting agent) from beta toward GA — +32% conversation adoption
+        — with a 90-95% reliability bar gating further rollout.
+      - >-
+        Built and maintain a 9-competitor lineage capability matrix (vs. Collibra, Atlan, Informatica, IBM Manta)
+        informing roadmap investment.
+      - Owned AIOS Lineage go-to-market (webpage, deck, demo) as part of a 6-product company-wide platform launch.
+      - >-
+        Manage ~$450K+/year in partner connector spend (CData, Informatica, Logan Data); scoped an in-house build plan
+        projecting ~$116K/year in savings.
+  - id: inc42
+    role: Head of Product, Datalabs
+    org: Inc42 Media
+    location: Delhi, India
+    from: Jan 2024
+    to: May 2026
+    summary: >-
+      Conceptualised, launched, and scaled Inc42 Datalabs, a startup Intelligence Platform, from zero into a revenue
+      generating SaaS product. PLG-driven, AI-augmented (Ask Datalabs), zero ad spend.
+    bullets:
+      - >-
+        Generated 50L+ ARR with 200K+ monthly visits and 50K+ MAU at 30% MoM retention, entirely PLG-driven, zero ad
+        spend, within 2 years.
+      - >-
+        Built and lead a 10-person cross-functional team across product, engineering, AI/data pipeline, QA, design,
+        growth, and data.
+      - >-
+        Architected the full stack: Next.js on Vercel, Go on Azure, MySQL + Elasticsearch (5 indices) + Redis, BigQuery
+        → PySpark → PostgreSQL → Kafka data pipeline.
+      - >-
+        Built Ask Datalabs AI, a conversational intelligence using Vector RAG + ElasticSearch + Perplexity Sonar for
+        Scout Reports and cited Q&A.
+      - >-
+        Designed PLG monetisation (7+7 day Pro trial, tiered credit system, Free/Pro/Team users) and a 42-event
+        analytics framework across PostHog, Customer.io, GA4.
+  - id: shopclips
+    role: Co-founder
+    org: ShopClips
+    location: Gurgaon, India
+    from: Dec 2022
+    to: Dec 2023
+    summary: >-
+      Founded a Shopify app that brought short shoppable videos to D2C product pages. 50 D2C brands, INR 50L raised.
+      Ceased operations after one year when funded incumbents and the AI-driven shift in SaaS funding made venture-scale
+      returns unviable.
+    bullets:
+      - Onboarded 50 D2C brands as customers. Secured INR 50L in angel funding from a BITS Pilani alum.
+      - >-
+        Built a Shopify app with short shoppable clips + Instagram-style stories with near-zero additional page-load
+        cost (progressive video loading on CloudFront CDN).
+      - >-
+        Led full-stack founder execution: product architecture, GTM through D2C offline events, fundraising, hiring,
+        sales, and the shutdown decision.
+  - id: sharechat
+    role: Product Manager, Real Money Gaming
+    org: ShareChat
+    location: Bangalore, India
+    from: Oct 2020
+    to: Oct 2022
+    summary: >-
+      Built and scaled ShareChat's fantasy sports platform from 1Cr to 30Cr monthly GMV through a 10,000+ retail outlet
+      network across 50+ cities. Joined as Business Analyst, promoted to Product Manager skipping one level.
+    bullets:
+      - Scaled GMV from 1Cr to 30Cr/month (30× in 24 months) at sustained 20% MoM growth.
+      - >-
+        Built and managed a 10,000+ retail-outlet network across 10+ states and 50+ cities, cracked a ~Rs 100 CAC, 5×
+        cheaper than Dream11's digital acquisition.
+      - >-
+        Enabled closed-rooms recharges for ShareChat's 160M+ MAU platform, making the retail channel a primary revenue
+        lever for the parent company.
+      - >-
+        Designed cross-platform distribution flows across ShareChat (160M+ MAU) and Moj, plus creator campaigns and ad
+        integrations.
+  - id: viacom18
+    role: Senior Business Analyst, Data Science & Product
+    org: Viacom18
+    location: Mumbai, India
+    from: Jul 2018
+    to: Oct 2020
+    summary: >-
+      First intern from BITS Pilani to receive a PPO. Learnt the foundational analytical rigor that underpins every
+      later role, working with 50TB+ of viewership data across Colors TV, MTV India, and Voot.
+    bullets:
+      - >-
+        Won 'Most Innovative Idea' award for an industry-first TV-digital audience overlap framework, a CEO-led
+        initiative built solo, analysing 50TB+ data.
+      - >-
+        Contributed to the Voot Select launch (1L paying subscribers in week 1, 40% monthly renewal) through
+        data-informed content strategy and localization.
+      - >-
+        Drove 30% improvement in CTR conversion for brand campaigns, led voice translation across multiple Indian
+        languages for Tier-2/3 reach.
+      - Delivered content insight dashboards for Roadies, Love School, Splitsvilla, KKK, adopted across the org.
+education:
+  - id: edu-bits
+    school: BITS Pilani
+    degree: B.E Electronics + Msc Economics
+    from: '2014'
+    to: '2019'
+    notes: Dual degree program.
+skills:
+  Product:
+    - Product strategy & roadmap
+    - PLG / reverse trials / freemium
+    - Zero-to-one
+    - B2B SaaS
+    - B2C marketplaces
+    - B2C Consumer
+    - Enterprise B2B SaaS
+    - North Star Metric / OKR design
+    - Data-driven prioritization (case analysis at scale)
+    - Competitive intelligence
+  AI & Data:
+    - RAG / vector search
+    - GPT-class LLMs
+    - Elasticsearch
+    - BigQuery
+    - PySpark
+    - PostgreSQL
+    - Kafka
+    - Audience analytics
+    - Unit economics
+    - Data lineage / data governance
+    - AI agents (Co-Pilot / agentic product features)
+  Engineering:
+    - Go
+    - Next.js / React
+    - TypeScript
+    - MySQL
+    - Redis
+    - Vercel / Azure / GCP
+    - Shopify app dev
+    - CloudFront CDN
+  Growth & Ops:
+    - Offline distribution networks
+    - Founder-led GTM
+    - Sales & enterprise onboarding
+    - PostHog / GA4 / Customer.io
+    - OKRs / SLAs
+    - Field-force ops
+  Leadership:
+    - Cross-functional teams (10+)
+    - Hiring & onboarding
+    - Vendor / agency partnerships
+    - Investor relations
+projects:
+  - id: proj-lineage-strategy
+    name: Alation Lineage Strategy & Roadmap
+    url: alation.com/aios/lineage
+    summary: >-
+      Rebuilt Alation's Data Lineage roadmap from a reactive, support-driven model into an evidence-backed strategy:
+      analyzed 319 Salesforce cases across 129 accounts into 10 strategic problem spaces and 10 prioritized product
+      bets, defined the product's North Star Metric (Lineage Consumption × Trust Score), and drove Lineage Co-Pilot from
+      beta toward GA (+32% adoption). Owned the AIOS Lineage go-to-market (webpage, deck, demo) as part of a 6-product
+      company-wide platform launch.
+  - id: proj-datalabs
+    name: Inc42 Datalabs
+    url: inc42.com/datalabs
+    summary: >-
+      Built and scaled a B2B SaaS intelligence platform within a media company with full ownership across product, AI
+      systems, PLG monetisation, analytics, enterprise sales, compliance, and team building; designed the end-to-end PLG
+      funnel from organic traffic to paid conversion, using product-led outbound driven by behavioural analytics,
+      improved retention by 30% MoM through personalised feeds, saved searches, and lifecycle alerts, competing with
+      Tracxn, CB Insights, and PitchBook through differentiated India regulatory lens, proprietary editorial
+      intelligence, and AI-native systems.
+  - id: proj-ask-datalabs
+    name: Ask Datalabs (Production RAG)
+    url: inc42.com/ask
+    summary: >-
+      Built an AI agent system that generated 12-section AI investment reports with evals. Designed the end-to-end
+      69-node agentic pipeline across retrieval, orchestration, synthesis, citation enforcement, and streaming; reduced
+      latency through query decomposition bypass and hybrid retrieval architecture, cutting embedding costs ~5× while
+      maintaining response quality. Owned the core product architecture decisions spanning eval frameworks, latency
+      budgets, monetisation logic, and AI reliability.
+notes: >-
+  I'm a product leader with 8+ years of experience. I'm currently Senior Product Manager, Lineage at Alation, where I
+  rebuilt the Lineage roadmap from a reactive, support-driven model into an evidence-backed strategy (319 Salesforce
+  cases across 129 accounts analyzed into 10 strategic bets), defined the product's North Star Metric, and drove an AI
+  agent (Lineage Co-Pilot) from beta toward GA. I bring enterprise B2B SaaS and data governance/infrastructure depth.
+
+  Before that, I ran Datalabs at Inc42 as Head of Product, reporting to the founder, leading a 10-person
+  cross-functional team, and operating the equivalent of a startup inside a media company. I'm technically deep for a
+  PM: I designed a multi-tech, multi-cloud data pipeline, shipped a production RAG system, and authored a 42-event
+  analytics schema across 9 destinations.
+
+  Portfolio: madhurgarg.com
+
+# Madhur's own account of which hiring signals his experience proves and where.
+# First-person ground truth, corrected over time from reviewing the positioning
+# brief's "what you can prove" panel. The brief treats it as evidence on a par
+# with the experience corpus (server/prompts/positioning-brief.md). Signal ids
+# match server/prompts/product-signals.md. Add to it whenever an evaluation
+# understates or misattributes the real experience — only facts Madhur states.
+proven_signals:
+  - signal: customer            # First-hand customer contact
+    proven: strong
+    where:
+      - "shopclips (Co-founder): onboarded 50 D2C brands as customers, hands-on"
+      - "inc42 / Datalabs (Head of Product): first-hand B2B client conversations while selling Datalabs"
+      - "alation / Lineage (Senior PM): worked directly with 100+ accounts (319 cases across 129 accounts)"
+  - signal: judgment            # Judgment on what to build
+    proven: strong
+    where:
+      - "shopclips (Co-founder)"
+      - "inc42 / Datalabs (Head of Product)"
+      - "alation / Lineage (Senior PM)"
+    note: "Deciding what to build is a constant across all three roles, not a single artefact."
+  - signal: outcome             # Outcomes, not output
+    proven: strong
+    where:
+      - "alation / Lineage (Senior PM)"
+      - "inc42 / Datalabs (Head of Product)"
+      - "shopclips (Co-founder)"
+  - signal: leadership          # Leading without authority / team leadership
+    proven: strong
+    where:
+      - "shopclips (Co-founder): led the founding team"
+      - "inc42 / Datalabs (Head of Product): built and led a 10-person cross-functional team"
+    note: "Team management and cross-functional leadership proven as founder and Head of Product."
+traits:
+  - id: trait-evidence
+    name: Evidence over opinion
+    meaning: When a team is stuck on whose opinion wins, I go back to primary evidence first and let it set the priority order.
+    evidence:
+      - where: Alation
+        story: >-
+          Inherited Lineage with no roadmap and engineering chasing the loudest ticket. Instead of collecting
+          stakeholder opinions, I read and classified 319 Salesforce cases across 129 accounts into 10 problem spaces,
+          which made the priority order defensible to engineering and leadership.
+      - where: Inc42
+        story: >-
+          Built the 42-event analytics framework before most features shipped, so product decisions were grounded in
+          data from day one.
+      - where: Viacom18
+        story: >-
+          Localization for Voot Select was decided by engagement and willingness-to-pay data per language and region,
+          not a blanket rollout.
+  - id: trait-constraints
+    name: Turning constraints into advantages
+    meaning: I treat a hard constraint as a design input. The workaround often becomes the moat.
+    evidence:
+      - where: ShareChat
+        story: >-
+          Google Play blocked fantasy apps. We built a 10,000+ retail outlet network for downloads, assisted onboarding
+          and cash deposits, and the workaround became Jeet11's main growth engine and a moat digital-only competitors
+          couldn't copy.
+      - where: Inc42
+        story: >-
+          Building a SaaS product inside a media company meant competing for resources with editorial. I made the media
+          business the growth engine instead: its traffic became the acquisition funnel and its 60K+ articles fed the AI
+          pipeline.
+      - where: ShopClips
+        story: >-
+          No engineering team, no marketing budget, no CDN budget. Partnered with a dev shop, sold through free D2C
+          networking events, demoed on brands' own Instagram videos, and ran the CDN on AWS startup credits.
+  - id: trait-trust
+    name: Trust before scale
+    meaning: I won't scale something people can't rely on, even when the usage numbers look good.
+    evidence:
+      - where: Alation
+        story: >-
+          Co-Pilot conversations grew 32% but soundness stayed flat at about 57% and new confident-wrong answers
+          appeared. Rather than ride the adoption growth, I set a 90-95% reliability bar on core skills before it could
+          move further into the roadmap.
+      - where: ShopClips
+        story: >-
+          The first MVP didn't meet our performance bar on Shopify themes. Instead of shipping a widget that slowed
+          stores down, we found specialist expertise and got to near-zero added page load time.
+      - where: Inc42
+        story: >-
+          Treated data quality as product quality: validation rules, deduplication, entity linking and tiered freshness
+          guarantees, because in a data product every data error is a product bug.
+  - id: trait-ownership
+    name: Ownership ahead of the title
+    meaning: >-
+      I take on the work the next role needs before I have the title, so the promotion formalises what I'm already
+      doing.
+    evidence:
+      - where: ShareChat
+        story: >-
+          As a Business Analyst, I built the unit-economics models, dashboards and attribution the business ran on,
+          moving from giving insights to deciding what to build. Promoted to Product Manager, skipping a level.
+      - where: Viacom18
+        story: >-
+          As a first-year analyst, delivered a CEO-led, industry-first TV and digital audience-overlap framework as solo
+          work; it won the Most Innovative Idea award.
+  - id: trait-alignment
+    name: Aligning teams around a shared goal
+    meaning: I turn zero-sum fights into shared constraints, and win support by making my work matter to other teams' goals.
+    evidence:
+      - where: Alation
+        story: >-
+          Creation and Consumption work competed for the same engineering budget. I defined the North Star Metric as
+          Lineage Consumption x Trust Score so neither side could be starved without dragging the metric down, turning a
+          budget fight into a shared constraint.
+      - where: ShareChat
+        story: >-
+          Competing for resources against Moj, I made the gaming vertical indispensable by routing ShareChat's
+          closed-room recharges through our retail network, so the platform team gained revenue from our work.
+      - where: Viacom18
+        story: >-
+          As an individual contributor I influenced content, sales and leadership without authority, building
+          credibility through accuracy until the dashboards were adopted org-wide.
+  - id: trait-conviction
+    name: Conviction on contrarian bets, proven with numbers
+    meaning: I'm willing to take the unpopular path when the analysis supports it, and I let results make the argument.
+    evidence:
+      - where: Inc42
+        story: >-
+          Chose product-led growth in an Indian B2B market that defaults to sales-led, under pressure to just hire
+          salespeople. Enterprise customers like PeakXV and Accel converting organically validated the bet; sales was
+          layered on top, not instead.
+      - where: ShareChat
+        story: >-
+          Instead of fighting Dream11 for the mass market with digital spend, targeted the high-value top 5% of players
+          through offline retail with better economics. GMV grew from 1Cr to 30Cr a month.
+  - id: trait-honesty
+    name: Honest about where we can't win
+    meaning: I'd rather reposition, or stop, than keep fighting a race the evidence says we'll lose.
+    evidence:
+      - where: ShopClips
+        story: >-
+          With 50 paying brands but no defensible moat and a funding market hostile to SaaS enablers, I made the
+          analytical call to wind the company down rather than grind on.
+      - where: Alation
+        story: >-
+          Rather than chase connector coverage, where competitors were stronger, I repositioned Lineage around unified
+          end-to-end truth across the multi-cloud enterprise and treated native-platform lineage as a source to ingest.
+      - where: Inc42
+        story: >-
+          With 73K companies against Tracxn's 7.5M, stopped competing on data volume and competed on India regulatory
+          depth, editorial intelligence and AI synthesis, aimed at mid-tier funds Tracxn priced out.
+  - id: trait-user-first
+    name: Starting from the user's real question
+    meaning: I design from the question the user is actually asking, and show rather than pitch.
+    evidence:
+      - where: Viacom18
+        story: >-
+          Built dashboards backward from stakeholders' own questions ("Is Roadies performing better this season?") and
+          chose 5 clear insights over 50 charts, so non-technical teams used them daily.
+      - where: ShopClips
+        story: >-
+          With zero brand credibility, stopped pitching and showed each D2C brand ShopClips running on their own
+          storefront with their existing videos.
+      - where: ShareChat
+        story: >-
+          Our Tier 2/3 users had no bank accounts and UPI wasn't yet widely used, so we let them deposit cash at the
+          same retail outlets, which then became a platform-wide monetization channel.

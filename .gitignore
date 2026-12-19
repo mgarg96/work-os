@@ -1,5 +1,9 @@
 node_modules/
-data/
+# Live working data stays local, EXCEPT the durable source of truth
+# (profile + experience corpus), which git now tracks as the backup/baseline.
+data/*
+!data/profile.yml
+!data/experience/
 .env
 .DS_Store
 *.log
