@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local single-user job-application tailoring tool — React frontend + Node backend.",
+  "description": "Local single-user job-application tailoring tool \u2014 React frontend + Node backend.",
   "scripts": {
     "dev": "node server/index.mjs",
     "start": "node server/index.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "engines": {
     "node": ">=20"
