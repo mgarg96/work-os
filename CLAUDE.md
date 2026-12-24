@@ -298,6 +298,120 @@ cache.
   listing → completion → restart reconcile → retry/dismiss) with a tiny
   context mask so the LLM calls finish fast.
 
+### Three-step pipeline (19 Dec 2026) — read this first
+
+This replaces the flow described in "Positioning (the user chooses…)",
+"Signal-led CV pipeline" and "Current drafting flow" below wherever they
+disagree. After the fetch there are three steps; the user no longer picks an
+angle, the CV writer decides the pitch.
+
+1. **Read + Fit** (automatic after a scrape; `brief.mjs`). Three calls shown
+   as one step:
+   - `extract-posting.md` (unchanged) so the candidate appears at once.
+   - `job-read.md` (`buildBrief`; replaced `positioning-brief.md`, which is in
+     the backup folder): company, `ask` (now with `newBet`: what the role is
+     meant to change), 4 signals, `match` (requirement → met/partial/gap with
+     evidence), `keywords` (12-18 ATS terms, each `claimable` or not), `fit`,
+     and `questions` (3, each `{id, question, why, options, scopeHint}`; see
+     "Questions as the way the context grows"). No positioning `options`. Reads the resume playbook so it never re-asks. `normalizeBrief`
+     guarantees at least 2 questions (fallbacks in code). `briefIsCurrent` =
+     signals + fit + questions; older briefs are rebuilt on open (ensure-brief).
+   - `company-lookup.md` (`buildLookup`): the only call launched with a tool
+     (`claudeOneShot({tools: "WebSearch"})` → `--tools WebSearch`). It gets the
+     company, title and JD and nothing about the candidate. Saved as
+     `candidate.lookup = {state, data}` and copied to `app.companyLookup` at
+     draft. **Display only: never sent to the CV writer** (the user's rule: the
+     CV is argued from the posting alone). `POST /api/candidates/:id/lookup`
+     reruns it. Candidate saves go through `patchCandidate` (serialised per
+     candidate) because the read and the lookup finish independently.
+2. **You decide and answer.** Review & draft (`ReviewDraftScreen`) shows, in
+   order: fit + ask, "Where you stand" (`MatchAndKeywords`), "Before you
+   apply" (`CompanyLookup`), then the questions (`DraftQuestions`). **Drafting
+   is disabled until every question is answered** (also enforced in
+   `POST /api/generate`, 400 `field: "questions"`; skipped for
+   `skipCvTailoring`). The user asked for this to be mandatory until they say
+   otherwise. Each answer has a scope: `job`, `always` or `fact`. Sent as
+   `contextMask.answers`; `always`/`fact` answers are appended to the
+   **resume playbook** (`playbook.mjs`, `data/playbook.json`, git-tracked,
+   `GET/PUT /api/playbook`, Profile → "Resume playbook"). The playbook is
+   seeded with the user's standing rules (recent two roles carry the CV,
+   older roles for very high overlap or traits; qualitative Summary with 1-2
+   numbers; outcome-first; ATS coverage; best pitch possible).
+3. **Positioning + CV** (`generate-cv.md`, one call). Part A decides the
+   pitch (name the hire, take stock, three angles, choose, plan); Part B
+   writes to it. The message gets `## Job read` (`pushJobReadBlock`: no
+   positioning, nothing from the lookup), `## Your answers…`,
+   `## Resume playbook`, and on a regenerate the previous pitch + the user's
+   instructions. Output adds `positioning` (hire, pitch, identity, lead,
+   support, why, 2 `considered`, assumptions) → `normalizePositioning` →
+   saved as `contextMask.brief.chosen` and `app.cvPositioning`.
+   `pushBriefBlock` prints `chosen` as CHOSEN POSITIONING / LEAD STORY, so the
+   review, section rewrites and the cover letter follow it. Summary rules
+   changed (`cv-summary-rules.md`): 55-80 words, opens with who I am and why I
+   fit, **at most two numbers**. Bullets: one outcome, at most two numbers.
+   Every claimable keyword appears once in the JD's spelling (Skills first,
+   rows up to 10). The legacy manual modes and the `[+ … +]` marker rules are
+   gone from this prompt. Corpus tiers (`fullDetailSlugs`): full for the two
+   most recent roles + any employer that is a signal's proof or in the pitch.
+4. **Screen review** (`review-cv.md`): also checks the page delivers the
+   pitch, the new Summary rules, the playbook and answers, and keywords.
+   `keywordCoverage` (code, whole-term match) is passed in and saved as
+   `cvReview.keywords = {draft, final}`. Gates unchanged.
+
+**Questions as the way the context grows (24 Dec 2026).** The user answers
+three questions per application on purpose: each answer adds experience the
+files did not have, and the next job's questions start from it. So questions
+are never marked "already answered" or skipped, and there are always three.
+- `prompts/question-rules.md` is the one definition (included by
+  `job-read.md` Part 6 and `refresh-questions.md`): exactly 3, at least two
+  about experience (`fact`), never what the playbook or files already cover,
+  no "what does the fit score miss" question (dropped at the user's request),
+  and `options` are 3-4 **detailed first-person suggested answers** (1-2
+  sentences, bracketed blanks instead of invented numbers, one honest "No, the
+  closest is …"). The screen shows them one per row; picking one fills the
+  answer box for editing.
+- Questions saved with an earlier read go stale as the playbook grows.
+  `brief.mjs#questionsStale` compares `brief.questionsAt || generatedAt` with
+  the newest non-seed playbook entry. `ensure-brief` returns
+  `questionsStale`; the Review & draft screen then calls
+  `POST /api/candidates/:id/refresh-questions` (`refreshQuestions`,
+  `refresh-questions.md`), also behind its "New questions" button. That call
+  gets the saved job read, the profile's roles and the playbook, **not** the
+  corpus, and replaces only `questions` (+ `questionsAt`): fit, match,
+  keywords and lookup are untouched. Measured: ~14k tokens in, ~30 s, against
+  ~63k and 2+ min for a full read.
+- `scripts/refresh-questions.mjs --min-fit 80 [--dry-run]` does the same in
+  bulk for stale candidates above a fit score. A bulk run goes stale again
+  after the next answers, which is why the default is refresh-on-open.
+- Pre-change copies: `.workos-backup/2026-12-24-pre-question-refresh/`.
+
+**Fuller CV (20 Dec 2026, after the first real drafts read as thin):** the
+length target is now 620-720 words (two full pages; under 600 is too short,
+and the reviewer must add outcomes rather than leave it there: it trims
+numbers, not bullets), 5-6 bullets for the two most recent roles and 2-3 for
+earlier ones, a 4-sentence 85-110 word Summary (still at most two numbers),
+and Skills of 4-5 rows with 8-12 items each (true skills stay even when the
+pitch plays them down). These numbers live in `generate-cv.md`,
+`cv-summary-rules.md`, `review-cv.md` and `regenerate-cv-section.md`: change
+them together. Total experience ("8+ years", whole years since the earliest
+`profile.experience[].from`) is printed beside the Experience heading:
+`render.mjs#totalExperienceLabel` → `tplProfile.totalExperience` →
+`.sec-h-meta` (mirrored in `templates/render.js`; the editor shows it as a
+chip via `cvTotalExperience`). A keyword the job read marked not claimable
+becomes claimable at draft time when a "fact" answer or playbook fact states
+it (`runGenerate`, `termIn`). Pre-change copies:
+`.workos-backup/2026-12-20-pre-fuller-cv/`.
+
+Editor: `PitchCard` (above the CV) shows the pitch, why, assumptions, ATS
+count and the turned-down angles; `RegenerateModal` takes feedback and/or one
+of those angles (sent as `positioningNotes`), with "Remember this for every
+CV" → playbook rule. Know More: `FLOW` has `num` 1-3, `STEP_PARTS` holds the
+two smaller step-1 prompts. Gen tray stage labels carry the step numbers.
+
+Not verifiable from the session that built it: the real `claude -p` calls
+(especially `--tools WebSearch`). Pre-change copies:
+`.workos-backup/2026-12-19-pre-three-step/` (incl. `retired/positioning-brief.md`).
+
 ### Positioning (the user chooses, per application)
 
 There is no auto-positioning in the UI. For every application a separate LLM
@@ -461,7 +575,16 @@ This replaces the older call order wherever another section still shows it.
    open. `POST /api/candidates/:id/ensure-brief` (called when a candidate is
    opened) builds it when missing, stale (left "running" over 6 minutes), or
    lacking signals or a fit score, which is how candidates from before this
-   change get scored. A failed build is left for "Re-read JD".
+   change get scored.
+   - Eager Read + Fit runs through a **bounded, retrying queue** (`briefSlot` +
+     `buildBriefRetry` in `brief.mjs`; `BRIEF_CONCURRENCY` default 2,
+     `BRIEF_RETRIES` default 3). The old path fired one `claude -p` per
+     candidate with no cap or retry, so a burst of scrapes tripped the usage
+     limit and left briefs permanently `failed` (silent gaps in the list).
+   - On boot, `rescoreStaleCandidates()` (from `index.mjs`, after `listen`)
+     re-queues any candidate whose brief is `failed` or an orphaned `running`
+     (>10 min), so the list self-heals after a restart or a past failure.
+     `CANDIDATE_SELFHEAL=off` disables it. It does not touch `done` briefs.
 3. **You pick the angle** (unchanged).
 4. **Drafting = CV + screen review only** (`runGenerate`): stages
    `drafting-cv` → `reviewing-cv`. The application's `fit` / `fitBreakdown`
@@ -564,6 +687,82 @@ scrape at once. Automations add postings the same way.
   (the editor's Regenerate dialog) stacks the same parts in one column, so a
   change to an option card or the ask shows in both places. Styles: `rd-*`
   in `app.css`. Pre-change copies: `.workos-backup/2026-12-18-pre-review-screen/`.
+
+### Application page (23 Dec 2026)
+
+`EditorPage` in `src/editor.jsx` is laid out by what the user needs first:
+
+1. **The CV, as the finished page** (right, wide; the side panel is on the left via CSS `order`). `CvPreview` shows the same
+   HTML the PDF is printed from: `POST /api/docs/:id/preview` renders the
+   editor's in-memory `sections` with `render.mjs#renderCv` + `atsNormalize`
+   (so it cannot drift from the PDF; the browser twin `templates/render.js` is
+   not used here). It sits in an iframe scaled to the pane. An Edit / View
+   toggle (Edit, the existing `CVEditor`, is the default) switches between them; Approve / Open PDF and
+   Regenerate are in the same bar. `PitchCard compact` is a one-line strip
+   (screen verdict, ATS keywords, pitch) that expands on "Why this pitch".
+   `CVEditor` is compact (24 Dec 2026, `cvx-*` styles): fields have no box
+   until hovered or focused, text areas grow with their text (CSS
+   `field-sizing: content`), role / organisation / dates share one line, row
+   tools (move, remove) appear in the page's right margin on hover or focus,
+   and each `RegenerateBar compact` is a text button that opens its feedback
+   box in place. The same handlers and endpoints as before.
+   **Refine with Gemini (24 Dec 2026).** Beside every Regenerate button
+   (`RegenerateBar onRefine`; also on the cover letter) a second button sends
+   ONE part to Google's Gemini for better writing: `POST /api/docs/:id/refine`
+   `{part: summary|experience|project|skills|letter, entryIndex?, rowIndex?,
+   feedback?}` → `gemini.mjs#refineWithGemini` with `prompts/refine-gemini.md`
+   (brief by design, modelled on how the user used the Gemini app: it refines
+   **positioning and wording only**, the content is Claude's; editable on
+   Know More). **Default for the About only (user's rule, 24 Dec 2026):**
+   every draft ends with stage `refining-about` (`tailor.mjs#runGenerate`,
+   after the screen review) and "Regenerate summary" does the same:
+   `gemini.mjs#refineAbout` replaces the About with Gemini's **"tight,
+   high-impact" version, always that one** (no picker). Never fatal: on a
+   Gemini error, a new number or a dropped screening keyword the drafted
+   About stands; the outcome is saved as `app.aboutRefine = {applied, reason,
+   read, adjustments, before}` and shown in the `PitchCard` strip.
+   `GEMINI_ABOUT=off` disables it. **Do not make Gemini the default for any
+   other part**: roles, projects, skills and the letter are button-only.
+   Gemini gets the posting, the pitch (`app.cvPositioning`), claimable
+   keywords, playbook rules and the whole CV, and **never the corpus, profile
+   or contact details**. Code enforces truthfulness: a number not already in
+   the part rejects the result (`newNumbers`), a role keeps its header and
+   bullet count, Skills keep their labels and any item not already present is
+   dropped. Saved through `writeRegeneratedDoc` (Change log → Revert), traced
+   like any call (step "Refine with Gemini"). Key: `GEMINI_API_KEY` or the
+   gitignored `data/.gemini-key`; models: `GEMINI_MODEL` list tried in order
+   (default `gemini-pro-latest`, then `gemini-flash-latest`).
+2. **Job posting** is the default tab of the sticky side panel (`ap-side`),
+   so the JD reads beside the CV. Next to it is **Company** (`CompanyPane`,
+   24 Dec 2026): industry, stage, size band, HQ, founded, funding, website,
+   then the saved web lookup (`app.companyLookup`). Role type and
+   `CompanyEditPanel` are behind its "Edit details and role type".
+   **Company facts are extracted from the posting text** (`extract-posting.md`)
+   plus the web lookup. There is NO automated LinkedIn company-page fetch:
+   the 19 Dec 2026 backfill was a one-time manual run through the user's
+   Chrome session, and the app's own browser profile is not signed in
+   (LinkedIn answers 999 / authwall). `companyFounded` is carried onto the
+   application at draft time since 24 Dec 2026.
+3. **Written while applying**: Cover letter, Email, LinkedIn, Answers (the
+   referral-question docs) are the other side tabs; a green dot marks the ones
+   that have content. Their panes are the same components as before.
+- **How it was sent (`app.submissions`, 23 Dec 2026).** "Mark Submitted" no
+  longer moves the stage directly: it opens `SubmissionModal`, which records
+  each route used (`portal`, `linkedin`, `email`, `referral`, `other`; one
+  entry per method and person, with contact, date, note and an `outcome` of
+  sent / replied / referred / no-reply / failed). Saving calls
+  `POST /api/apps/:id/submissions` with `markSubmitted`, which moves the stage
+  and writes the `submit` log entry server-side; the reducer only gets
+  `REPLACE_APP`. The Submissions side tab (`SubmissionsPane`) lists entries,
+  edits the outcome (`PATCH …/submissions/:sid`), removes one (`DELETE`) and
+  logs more without changing the stage. Applications submitted before this
+  were backfilled with one `portal` entry dated `submittedAt` and
+  `backfilled: true` (shown as "assumed").
+- While a draft is in flight the page says so and the CV appears by itself on
+  `GEN_DONE`. The App root also shows a "CV ready · Open CV" notice
+  (`readyCvs`, `.ready-stack`) when a draft finishes elsewhere, and a progress
+  tray row opens its application. Styles: `ap-*`. Pre-change copies:
+  `.workos-backup/2026-12-23-pre-app-page/`.
 
 ### Know More and Run History (LLM call tracing)
 

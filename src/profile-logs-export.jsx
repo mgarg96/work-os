@@ -10,7 +10,70 @@ const PROFILE_SECTIONS = [
   {key:"projects",   name:"Projects & writing", icon:"book"},
   {key:"traits",     name:"Traits & values", icon:"sparkle"},
   {key:"notes",      name:"About-me notes",  icon:"file"},
+  {key:"playbook",   name:"Resume playbook", icon:"book"},
 ];
+
+// ====== RESUME PLAYBOOK (Profile → Resume playbook) ======
+// Standing rules for every CV and facts about your experience that are not in
+// the experience files yet (server/playbook.mjs, data/playbook.json). Grows
+// from the answers you give before each draft; editable here. Saves itself.
+const PLAYBOOK_SOURCE = {seed: "from your first brief", answer: "from an answer", manual: "added by hand"};
+const PlaybookSection = ({addToast}) => {
+  const [pb, setPb] = useStateP(null);
+  const [saved, setSaved] = useStateP("clean");   // clean | saving | saved | error
+  const timer = React.useRef(null);
+  React.useEffect(() => {
+    apiFetch("/playbook").then(setPb).catch(() => setPb({rules: [], facts: []}));
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, []);
+  const save = (next) => {
+    setPb(next); setSaved("saving");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      try { await apiFetch("/playbook", {method: "PUT", body: next}); setSaved("saved"); }
+      catch (e) { setSaved("error"); addToast?.(`Playbook not saved: ${e.message || e}`); }
+    }, 800);
+  };
+  if (!pb) return <div className="card"><div className="muted">Loading…</div></div>;
+  const edit = (key, i, text) => save({...pb, [key]: pb[key].map((e, ix) => ix === i ? {...e, text} : e)});
+  const remove = (key, i) => save({...pb, [key]: pb[key].filter((_, ix) => ix !== i)});
+  const add = (key) => save({...pb, [key]: [...pb[key], {id: `pb_new_${Date.now()}`, text: "", source: "manual", at: new Date().toISOString()}]});
+  const list = (key, title, help, addLabel, placeholder) => (
+    <div className="card">
+      <div className="row between">
+        <h4 style={{margin: 0}}>{title} <span className="foot-meta">· {pb[key].length}</span></h4>
+        <button className="btn btn-secondary btn-sm" onClick={() => add(key)}><Icon name="plus" size={12}/> {addLabel}</button>
+      </div>
+      <p className="helper" style={{marginTop: 6, marginBottom: 12}}>{help}</p>
+      {pb[key].length === 0 && <div className="muted" style={{fontSize: 13}}>None yet.</div>}
+      {pb[key].map((e, i) => (
+        <div key={e.id || i} className="pb-item">
+          {e.question && <div className="foot-meta">Asked: {e.question}</div>}
+          <div className="row" style={{gap: 8, alignItems: "flex-start"}}>
+            <textarea className="textarea" rows={2} style={{flex: 1}} value={e.text} placeholder={placeholder}
+              aria-label={`${title} ${i + 1}`} onChange={ev => edit(key, i, ev.target.value)}/>
+            <button className="btn btn-ghost btn-sm" title="Remove" aria-label={`Remove ${title.toLowerCase()} ${i + 1}`} onClick={() => remove(key, i)}><Icon name="trash" size={12}/></button>
+          </div>
+          <div className="foot-meta">{PLAYBOOK_SOURCE[e.source] || e.source}{e.at ? ` · ${new Date(e.at).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"})}` : ""}</div>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div className="stack" style={{gap: 14}}>
+      <div className="row between">
+        <p className="helper" style={{margin: 0, maxWidth: 640}}>
+          How you want every CV written, in your own words. Each job asks you a few questions before drafting; answers you mark
+          "Every CV from now on" land here as rules, and answers marked "A fact about my experience" land here as facts. The job read,
+          the CV writer and the screen review all follow this page, and you are not asked what it already answers.
+        </p>
+        <span className="docchip">{saved === "saving" ? "Saving…" : saved === "error" ? "Not saved" : saved === "saved" ? "Saved" : "Up to date"}</span>
+      </div>
+      {list("rules", "Rules", "Applied to every CV. Later answers and one-off instructions for a single job can override them for that job.", "Add rule", "e.g., never lead with years of experience")}
+      {list("facts", "Facts about my experience", "True things your experience files don't say yet. They count as evidence: they can close a gap or make a keyword usable. Better still, add the full story to the employer's files.", "Add fact", "e.g., at Alation I ran weekly calls with 12 enterprise accounts")}
+    </div>
+  );
+};
 
 // Visible save-state for the Profile page. The actual debounce + PUT
 // lives in App.dispatchAndPersist (src/app.jsx); this just renders it.
@@ -440,6 +503,8 @@ const ProfilePage = ({state, dispatch, navigate, addToast, params, profileSave, 
               </div>
             );
           })()}
+
+          {section === "playbook" && <PlaybookSection addToast={addToast}/>}
 
           {section === "notes" && (
             <div className="card">

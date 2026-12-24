@@ -7,15 +7,16 @@ const { useState: useStateG } = React;
 
 const GEN_STEP_LABELS = {
   "queued":         "Queued…",
-  "positioning":    "Reading the JD…",
+  "positioning":    "Step 1 · Reading the job…",
   "drafting-cl":    "Starting…",
-  "drafting-cv":    "Writing CV…",
+  "drafting-cv":    "Step 2 · Deciding the pitch, writing the CV…",
   "assembling-cv":  "Assembling CV…",
-  "reviewing-cv":   "Screen-reviewing CV…",
+  "reviewing-cv":   "Step 3 · Screen review…",
+  "refining-about": "Step 3 · Refining the About with Gemini…",
   "evaluating-fit": "Evaluating fit…",
 };
 
-const GenerationTray = ({state, dispatch, addToast}) => {
+const GenerationTray = ({state, dispatch, addToast, navigate}) => {
   const [collapsed, setCollapsed] = useStateG(false);
   const [busy, setBusy] = useStateG({});   // appId → true while a button is in-flight
 
@@ -72,7 +73,9 @@ const GenerationTray = ({state, dispatch, addToast}) => {
             return (
               <div key={r.id} className={`gen-row ${failed ? "failed" : ""}`}>
                 <div className="gen-row-top">
-                  <div className="gen-row-id">
+                  <div className="gen-row-id gen-row-open" role="link" tabIndex={0} title="Open the application: the CV appears there as soon as it is ready"
+                    onClick={() => navigate && navigate(`/app/${r.id}`)}
+                    onKeyDown={(e) => { if (e.key === "Enter") navigate && navigate(`/app/${r.id}`); }}>
                     <span className="gen-row-company">{r.company}</span>
                     <span className="gen-row-role">{r.role}</span>
                   </div>

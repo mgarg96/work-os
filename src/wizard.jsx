@@ -81,14 +81,28 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
     // eslint-disable-next-line
   }, [profileSig]);
 
-  // Which positioning options the user picked: an array of indices. Several
-  // angles can be combined; the drafter blends them. [] = none chosen yet /
-  // use my own (positioningNotes).
-  const [angles, setAngles] = useStateW([]);
-  const toggleAngle = (i) => setAngles(a => a.includes(i) ? a.filter(x => x !== i) : [...a, i]);
-  const [positioningNotes, setPositioningNotes] = useStateW("");
-  // Positioning brief (Auto): built server-side right after the scrape and
-  // attached to that scrape job (server/brief.mjs). {state, brief?, error?}
+  // Answers to the job read's questions: {questionId: {answer, scope}}. All
+  // are answered before a draft; the app decides the pitch from them.
+  const [answers, setAnswers] = useStateW({});
+  // New questions for a job that is already read (POST …/refresh-questions):
+  // "idle" | "running" | "failed". Runs by itself when a candidate is opened
+  // and its questions are older than the latest playbook entry.
+  const [qRefresh, setQRefresh] = useStateW("idle");
+  const refreshQuestions = async () => {
+    if (!candidateId) return;
+    setQRefresh("running");
+    try {
+      const out = await apiFetch(`/candidates/${candidateId}/refresh-questions`, {method: "POST"});
+      setBrief(b => ({...b, state: "done", brief: out.brief}));
+      setAnswers({});
+      setQRefresh("idle");
+    } catch (e) { setQRefresh("failed"); }
+  };
+  const [positioningNotes, setPositioningNotes] = useStateW("");   // optional extra instructions for this CV
+  // Web lookup on the company (candidates only): {state, data?, error?}
+  const [lookup, setLookup] = useStateW(null);
+  // Job read (step 1, Read + Fit): built server-side right after the scrape
+  // (server/brief.mjs). {state, brief?, error?}
   const [brief, setBrief] = useStateW({ state: "idle" });
   const [briefJobId, setBriefJobId] = useStateW(null);
   const [skipCvTailoring, setSkipCvTailoring] = useStateW(false);
@@ -101,22 +115,23 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
     // eslint-disable-next-line
   }, []);
 
-  // Candidate mode: load the saved posting + positioning options.
+  // Candidate mode: load the saved posting, job read and web lookup.
   const [candidateMissing, setCandidateMissing] = useStateW(false);
   useEffectW(() => {
     if (!candidateId) return;
     apiFetch(`/candidates/${candidateId}`).then(c => {
       setJob(c.posting);
       setFetchSource(c.fetchSource || "playwright");
-      setBrief(c.brief || { state: "running", startedAt: Date.now() });
+      setBrief(c.brief && !(c.brief.state === "done" && !(c.brief.brief?.questions?.length > 0)) ? c.brief : { state: "running", startedAt: Date.now() });
+      setLookup(c.lookup || { state: "running", startedAt: Date.now() });
       setBriefJobId(null);
-      // Positioning options are built on first open (not at scrape time):
+      // The job read is checked on open (built now if missing or older):
       // ask the server to make sure they exist and are current. The poll
       // below picks them up when ready.
       apiFetch(`/candidates/${candidateId}/ensure-brief`, {method: "POST"})
-        .then(r => { if (r.brief) setBrief(r.brief); })
+        .then(r => { if (r.brief) setBrief(r.brief); if (r.lookup) setLookup(r.lookup); if (r.questionsStale) refreshQuestions(); })
         .catch(() => setBrief(b => (b.state === "running" && !c.brief) ? { state: "idle" } : b));
-      setAngles([]); setPositioningNotes("");
+      setAnswers({}); setPositioningNotes("");
       setUrl(c.url);
       setStep(2);
     }).catch(() => setCandidateMissing(true));
@@ -186,7 +201,7 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
       setFetchSource(j.result.fetchSource || "playwright");
       setBrief(j.brief || { state: "idle" });
       setBriefJobId(item.id);
-      setAngles([]); setPositioningNotes("");
+      setAnswers({}); setPositioningNotes("");
       setUrl(item.url);
       setReviewingScrapeId(item.id);
       setScrapeError(null); setErrorPhase(null); setNeedsManual(false);
@@ -204,7 +219,7 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
     dismissScrape(item.id);
     setUrl(item.url);
     setJob(null);
-    setBrief({ state: "idle" }); setBriefJobId(null); setAngles([]); setPositioningNotes("");
+    setBrief({ state: "idle" }); setBriefJobId(null); setAnswers({}); setPositioningNotes("");
     setReviewingScrapeId(null);
     setNeedsManual(true);
     setScrapeError({ message: "Paste the JD below.", kind: "InsufficientContent" });
@@ -241,7 +256,7 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
       // Finished postings are saved as candidates: continue there.
       if (done.result.candidateId) { navigate(`/candidates/${done.result.candidateId}`); return; }
       setJob(done.result.posting); setFetchSource(done.result.fetchSource || "manual-paste");
-      setBrief(done.brief || { state: "idle" }); setBriefJobId(jobId); setAngles([]);
+      setBrief(done.brief || { state: "idle" }); setBriefJobId(jobId); setAnswers({});
       setNeedsManual(false);
     } catch (err) {
       setScrapeError({message: err.serverError?.error || err.message || String(err), kind: err.serverError?.kind || err.kind || "Error"});
@@ -253,14 +268,19 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
   // The brief finishes in the background after the scrape: poll its job
   // while the user is on the review screen.
   useEffectW(() => {
-    if (brief.state !== "running" || !candidateId || briefJobId || step !== 2) return;
+    const waiting = brief.state === "running" || lookup?.state === "running";
+    if (!waiting || !candidateId || briefJobId || step !== 2) return;
     const t = setInterval(async () => {
-      try { const c = await apiFetch(`/candidates/${candidateId}`); if (c.brief && c.brief.state !== "running") setBrief(c.brief); }
-      catch { setBrief({ state: "idle" }); }
+      try {
+        const c = await apiFetch(`/candidates/${candidateId}`);
+        if (brief.state === "running" && c.brief && c.brief.state !== "running") setBrief(c.brief);
+        if (lookup?.state === "running" && c.lookup && c.lookup.state !== "running") setLookup(c.lookup);
+      }
+      catch { if (brief.state === "running") setBrief({ state: "idle" }); }
     }, 2000);
     return () => clearInterval(t);
     // eslint-disable-next-line
-  }, [brief.state, candidateId, briefJobId, step]);
+  }, [brief.state, lookup?.state, candidateId, briefJobId, step]);
   useEffectW(() => {
     if (brief.state !== "running" || !briefJobId || step !== 2) return;
     const t = setInterval(async () => {
@@ -275,7 +295,7 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
   // employers currently checked.
   const rereadBrief = async (postingOverride) => {
     setBriefJobId(null);
-    setAngles([]);
+    setAnswers({});
     setBrief({ state: "running", startedAt: Date.now() });
     try {
       const res = await apiFetch(candidateId ? `/candidates/${candidateId}/brief` : "/brief", { method: "POST", body: { posting: postingOverride || job, experience: context.experience } });
@@ -283,6 +303,14 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
     } catch (e) {
       setBrief({ state: "failed", error: e.serverError?.error || e.message || String(e) });
     }
+  };
+
+  // "Look up again": rerun the web lookup for this candidate.
+  const relookup = async () => {
+    if (!candidateId) return;
+    setLookup({ state: "running", startedAt: Date.now() });
+    try { await apiFetch(`/candidates/${candidateId}/lookup`, { method: "POST" }); }
+    catch (e) { setLookup({ state: "failed", error: e.serverError?.error || e.message || String(e) }); }
   };
 
   const startGenerate = async () => {
@@ -301,8 +329,14 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
             ...context,
             positioning: "brief",
             positioningNotes: positioningNotes.trim() || undefined,
-            // Not ready yet (own instructions only)? The server builds one.
-            brief: brief.state === "done" ? { ...brief.brief, selected: anglesToSelected(angles) } : undefined,
+            // The job read. The CV writer decides the pitch from it, your
+            // answers and your resume playbook.
+            brief: brief.state === "done" ? { ...brief.brief, selected: null, chosen: null } : undefined,
+            answers: brief.state === "done" ? (brief.brief.questions || []).map(q => ({
+              id: q.id, question: q.question,
+              answer: (answers[q.id]?.answer || "").trim(),
+              scope: answers[q.id]?.scope || q.scopeHint || "job",
+            })).filter(a => a.answer) : [],
             skipCvTailoring,
           },
           fetchSource,
@@ -444,9 +478,9 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
                       <>
                         <div className="scrape-row-title"><Icon name="checkCircle" size={13}/> {item.title || "Untitled role"}</div>
                         <div className="scrape-row-sub">{[item.company, shortUrl(item.url)].filter(Boolean).join(" · ")}</div>
-                        {item.briefState === "running" && <div className="scrape-row-brief"><Icon name="refresh" size={11} className="spin"/> Preparing positioning options…</div>}
-                        {item.briefState === "done" && <div className="scrape-row-brief ready"><Icon name="checkCircle" size={11}/> Positioning options ready</div>}
-                        {item.briefState === "failed" && <div className="scrape-row-brief failed">Positioning options failed: re-read on the next step</div>}
+                        {item.briefState === "running" && <div className="scrape-row-brief"><Icon name="refresh" size={11} className="spin"/> Reading the job and scoring fit…</div>}
+                        {item.briefState === "done" && <div className="scrape-row-brief ready"><Icon name="checkCircle" size={11}/> Fit score ready</div>}
+                        {item.briefState === "failed" && <div className="scrape-row-brief failed">The job read failed: re-read on the next step</div>}
                       </>
                     ) : failed ? (
                       <>
@@ -497,9 +531,11 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
       return <ReviewDraftScreen
         url={url} job={job} setJob={setJob} state={state}
         context={context} setContext={setContext}
-        angles={angles} setAngles={setAngles} toggleAngle={toggleAngle}
+        answers={answers} setAnswers={setAnswers}
+        qRefresh={qRefresh} onRefreshQuestions={candidateId ? refreshQuestions : null}
         positioningNotes={positioningNotes} setPositioningNotes={setPositioningNotes}
         brief={brief} onRereadBrief={rereadBrief}
+        lookup={lookup} onRelookup={candidateId ? relookup : null}
         skipCvTailoring={skipCvTailoring} setSkipCvTailoring={setSkipCvTailoring}
         startGenerate={startGenerate} generating={generating}
         error={errorPhase === "generate" ? scrapeError : null}
@@ -581,10 +617,11 @@ const WizardPage = ({state, dispatch, navigate, params, candidateId = null, addT
 
 // ---- Review & draft: one screen ------------------------------------------
 // Opened from a candidate (or a finished row in the paste queue). Everything
-// needed to draft is on one page: the fit score and what the role asks for on
-// the left, the positioning options on the right, and a bar that stays at the
-// bottom with the Draft button. Job details and "what is sent" are optional
-// and start collapsed. Keys: 1-4 pick an option, Cmd/Ctrl+Enter drafts.
+// needed to decide and draft is on one page, in the order of the pipeline:
+// step 1 (Read + Fit: fit score, the ask, requirement match, keywords, the web
+// lookup), then the questions that open step 2 (Positioning + CV), and a bar
+// that stays at the bottom with the Draft button. Job details and "what is
+// sent" are optional and start collapsed. Cmd/Ctrl+Enter drafts.
 const FIT_DIMS = [
   ["cv_match", "Skills and experience"],
   ["north_star", "Kind of role"],
@@ -647,6 +684,7 @@ const BriefAsk = ({b, excluded = () => false}) => (
     <div className="rd-block">
       <div className="label">What the role asks for</div>
       <div className="rd-text strong">{b.ask.summary}</div>
+      {b.ask.newBet && <div className="rd-small"><b>What it is meant to change:</b> {b.ask.newBet}</div>}
       {b.ask.mandateQuote && <div className="rd-small rd-quote">"{b.ask.mandateQuote}"</div>}
       <div className="rd-tags">
         {[b.ask.domain, b.ask.userType, b.ask.stage].filter(Boolean).map(t => <span key={t} className="tag">{t}</span>)}
@@ -682,19 +720,19 @@ const BriefAsk = ({b, excluded = () => false}) => (
             </li>
           ))}
         </ul>
-        <div className="rd-small">The CV puts the strong ones in the top third and leaves gaps out. To close a gap, add the real story to that employer's context files.</div>
+        <div className="rd-small">The CV puts the strong ones in the top third and leaves gaps out. To close a gap, answer a question below as "a fact about my experience", or add the real story to that employer's context files.</div>
       </div>
     )}
   </div>
 );
 
-// Progress / failure line for the fit + positioning call.
+// Progress / failure line for the Read + Fit call.
 // brief: {state: "idle"|"running"|"done"|"failed", brief?, error?, startedAt?}
-const BriefStatus = ({brief, anyChosen}) => {
+const BriefStatus = ({brief}) => {
   const running = brief.state === "running";
   const b = brief.state === "done" ? brief.brief : null;
-  // Elapsed-time counter while the options are being built (one LLM call;
-  // there are no real stages to report, so show time).
+  // Elapsed-time counter while the job is being read (one LLM call; there are
+  // no real stages to report, so show time).
   const startRef = useRefW(Date.now());
   const [now, setNow] = useStateW(Date.now());
   useEffectW(() => {
@@ -706,22 +744,12 @@ const BriefStatus = ({brief, anyChosen}) => {
   }, [running]);
   const elapsed = Math.max(0, Math.round((now - (brief.startedAt || startRef.current)) / 1000));
 
-  // "Ready" confirmation when the options arrive while the user is watching;
-  // stays until they pick something.
-  const wasRunning = useRefW(running);
-  const [justReady, setJustReady] = useStateW(false);
-  useEffectW(() => {
-    if (wasRunning.current && brief.state === "done") setJustReady(true);
-    if (running) setJustReady(false);
-    wasRunning.current = running;
-  }, [brief.state]);
-
   if (running) return (
     <div className="pos-loading rd-status" role="status" aria-live="polite">
       <div className="pos-status">
         <Icon name="refresh" size={13} className="spin"/>
-        Reading the JD, scoring the fit and drafting 4 positioning options…
-        <span className="elapsed">{elapsed}s · usually about a minute</span>
+        Reading the job against your experience: fit score, requirement match, keywords and your questions…
+        <span className="elapsed">{elapsed}s · usually one to two minutes</span>
       </div>
       <div className="scrape-bar"><div className="scrape-bar-fill"/></div>
       <div className="pos-skel" aria-hidden="true">
@@ -736,99 +764,152 @@ const BriefStatus = ({brief, anyChosen}) => {
     </div>
   );
   if (brief.state === "failed") return (
-    <div className="rd-status rd-status-failed" role="status">Couldn't build the options ({brief.error}). Re-read the JD, or write your own positioning below.</div>
+    <div className="rd-status rd-status-failed" role="status">Couldn't read the job ({brief.error}). Use Re-read JD to try again.</div>
   );
-  if (!b) return <div className="rd-status rd-small" role="status">Not read yet. Click Re-read JD, or write your own positioning below.</div>;
-  if (justReady && !anyChosen) return (
-    <div className="rd-status" role="status" aria-live="polite">
-      <div className="pos-status ready"><Icon name="checkCircle" size={13}/> Positioning options ready: pick one below, or write your own.</div>
-    </div>
-  );
+  if (!b) return <div className="rd-status rd-small" role="status">Not read yet. Click Re-read JD.</div>;
   return null;
 };
 
-// The 4 options as cards. The whole card is the target; the number on each
-// card is also its keyboard shortcut on the Review & draft screen.
-// Selection on the wire: [] -> null (own only); one -> the index (unchanged
-// for older apps); many -> a sorted array the drafter blends.
-const anglesToSelected = (a) => (a.length === 0 ? null : a.length === 1 ? a[0] : a.slice().sort((x, y) => x - y));
-
-// The options, concise: a broad direction (title + one-line pitch) and a
-// compact row of which must-haves it covers. Multi-select — `selected` is an
-// array of indices, `onToggle(i)` flips one, and the drafter combines them.
-// The full option (lead story, emphasis, tradeoff) rides along via the index;
-// those specifics are the model's to apply at draft time.
-const PositioningOptions = ({b, selected, onToggle}) => {
-  const total = b.ask?.mustHaves?.length || 0;
-  const key = (i) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(i); } };
+// The web lookup: what the company does now, where it is heading, how this
+// role fits, and anything worth knowing before applying. For the decision
+// only: none of it is sent to the CV writer.
+// lookup: {state: "running"|"done"|"failed", data?, error?} | null
+const CompanyLookup = ({lookup, onRetry}) => {
+  const d = lookup?.state === "done" ? lookup.data : null;
+  const news = (n, i) => (
+    <li key={i}>
+      <span className="rd-news-head">{n.headline}</span>{n.date && <span className="rd-news-date">{n.date}</span>}
+      {n.detail && <div className="rd-small">{n.detail}</div>}
+      {n.url && <a className="rd-news-src" href={n.url} target="_blank" rel="noreferrer">{(() => { try { return new URL(n.url).hostname.replace(/^www\./, ""); } catch { return "source"; } })()}</a>}
+    </li>
+  );
   return (
-    <div className="rd-opts" role="group" aria-label="Positioning angles — choose one or more">
-      {b.options.map((o, i) => {
-        const on = selected.includes(i);
-        const covers = new Set((o.covers || []).filter(n => b.ask?.mustHaves?.[n]));
-        return (
-          <div key={i} className={`rd-opt ${on ? "on" : ""}`} role="checkbox" aria-checked={on} tabIndex={0} onClick={() => onToggle(i)} onKeyDown={key(i)}>
-            <span className="rd-opt-num" aria-hidden="true">{on ? <Icon name="check" size={12} stroke={2.4}/> : i + 1}</span>
-            <div className="rd-opt-body">
-              <div className="rd-opt-title">{o.title}</div>
-              <div className="rd-opt-pitch">{o.pitch}</div>
-              {total > 0 && (
-                <div className="rd-covers" aria-label={`Covers must-haves ${[...covers].map(n => n + 1).join(", ") || "none"} of ${total}`}>
-                  <span>Covers</span>
-                  {Array.from({length: total}, (_, n) => <span key={n} className={`rd-cover ${covers.has(n) ? "on" : ""}`}>{n + 1}</span>)}
-                </div>
-              )}
-            </div>
+    <section className="card rd-lookup" aria-label="Before you apply">
+      <div className="rd-sec-head">
+        <div>
+          <h2 className="rd-h2">Before you apply</h2>
+          <p className="rd-small">From a web search on the company. It is here for your decision only: the CV is argued from the posting alone.</p>
+        </div>
+        {onRetry && <button className="btn btn-ghost btn-sm" onClick={onRetry} disabled={lookup?.state === "running"}><Icon name="refresh" size={12}/> Look up again</button>}
+      </div>
+      {(!lookup || lookup.state === "running") && (
+        <div className="pos-status" role="status"><Icon name="refresh" size={13} className="spin"/> Searching the web for the company, its direction and recent news…</div>
+      )}
+      {lookup?.state === "failed" && <div className="rd-status-failed" role="status">The lookup didn't finish ({lookup.error}). Try "Look up again".</div>}
+      {d && (
+        <div className="rd-lookup-body">
+          <div className="rd-lookup-col">
+            {d.what && <div className="rd-block"><div className="label">What the company does today</div><div className="rd-text">{d.what}</div></div>}
+            {d.direction && <div className="rd-block"><div className="label">Where it is heading</div><div className="rd-text">{d.direction}</div></div>}
+            {d.roleFit && <div className="rd-block"><div className="label">What this role would change</div><div className="rd-text strong">{d.roleFit}</div></div>}
           </div>
-        );
-      })}
-    </div>
+          <div className="rd-lookup-col">
+            <div className="rd-block">
+              <div className="label">Worth knowing</div>
+              {d.watch.length > 0
+                ? <ul className="rd-news warn">{d.watch.map(news)}</ul>
+                : <div className="rd-text">Nothing concerning turned up in the search.</div>}
+            </div>
+            {d.good.length > 0 && <div className="rd-block"><div className="label">In its favour</div><ul className="rd-news">{d.good.map(news)}</ul></div>}
+          </div>
+          <div className="rd-lookup-foot rd-small">
+            {d.confidence === "low" ? `Low confidence${d.note ? `: ${d.note}` : ""}. ` : d.confidence === "medium" ? "Medium confidence. " : ""}
+            Checked {new Date(d.checkedAt).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}. The web mostly shows where a company has been: read "what this role would change" as reasoning, and verify anything that matters to you.
+            {d.sources.length > 0 && <> Sources: {d.sources.slice(0, 6).map((s, i) => <React.Fragment key={i}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title || s.url}</a></React.Fragment>)}.</>}
+          </div>
+        </div>
+      )}
+    </section>
   );
 };
 
-const PositioningNotes = ({anyChosen, notes, setNotes}) => (
-  <div className="rd-notes">
-    <div className="label">
-      {anyChosen ? "Your instructions on top of the chosen angles (optional)"
-        : "Your own positioning (or pick one or more angles above)"}
-    </div>
-    <textarea
-      className="textarea rd-textarea"
-      value={notes}
-      onChange={e => setNotes(e.target.value)}
-      rows={3}
-      placeholder={anyChosen
-        ? "e.g., keep these angles but don't mention Viacom18; open with the 30Cr GMV number"
-        : "e.g., pitch me as a payments PM: lead with the Jeet11 cash-in rails, then the Inc42 pricing work"}
-    />
-  </div>
-);
-
-// Positioning in one column: used by the editor's Regenerate dialog (exported
-// on window below). The Review & draft screen lays the same parts out itself.
-const PositioningPicker = ({brief, selected, onToggle, notes, setNotes, onReread, excluded = () => false}) => {
-  const b = brief.state === "done" ? brief.brief : null;
+// Each JD requirement against your evidence, then the ATS keywords.
+const MATCH_WORD = {met: "met", partial: "partial", gap: "gap"};
+const MatchAndKeywords = ({b, excluded = () => false}) => {
+  const match = b.match || [], kw = b.keywords || [];
+  if (!match.length && !kw.length) return null;
+  const yes = kw.filter(k => k.claimable), no = kw.filter(k => !k.claimable);
+  const tally = ["met", "partial", "gap"].map(s => `${match.filter(m => m.status === s).length} ${s}`).join(" · ");
   return (
-    <div className="rd-picker">
-      <div className="rd-sec-head">
-        <div>
-          <h4>Positioning</h4>
-          <p className="rd-small">Read the ask, then choose how to pitch yourself for this role.</p>
-        </div>
-        <button className="btn btn-ghost btn-sm" onClick={onReread} disabled={brief.state === "running"}>
-          <Icon name="refresh" size={12}/> Re-read JD
-        </button>
-      </div>
-      <BriefStatus brief={brief} anyChosen={selected.length > 0}/>
-      {b && <>
-        <div className="rd-picker-ask">
-          <FitSummary fit={b.fit}/>
-          <BriefAsk b={b} excluded={excluded}/>
-        </div>
-        <PositioningOptions b={b} selected={selected} onToggle={onToggle}/>
+    <section className="card rd-stand" aria-label="Where you stand against the requirements">
+      <h2 className="rd-h2">Where you stand</h2>
+      {match.length > 0 && <>
+        <p className="rd-small">Each requirement in the posting against what your experience files show: {tally}.</p>
+        <ul className="rd-match">
+          {match.map((m, i) => (
+            <li key={i}>
+              <span className={`rd-strength ${m.status === "met" ? "strong" : m.status}`}>{MATCH_WORD[m.status]}</span>
+              <div className="rd-match-main">
+                <div className="rd-match-req">{m.requirement}</div>
+                {m.evidence && <div className="rd-small">{m.evidence}{m.company ? ` · ${m.company}` : ""}{m.slug && excluded(m.slug) ? " (employer unchecked)" : ""}</div>}
+              </div>
+            </li>
+          ))}
+        </ul>
       </>}
-      <PositioningNotes anyChosen={selected.length > 0} notes={notes} setNotes={setNotes}/>
-    </div>
+      {kw.length > 0 && (
+        <div className="rd-block">
+          <div className="label">Keywords a screening system will look for</div>
+          <div className="rd-kw">{yes.map(k => <span key={k.term} className="rd-kw-chip on" title={k.evidence}>{k.term}</span>)}</div>
+          {no.length > 0 && <>
+            <div className="rd-small">Not backed by your files yet, so they will be left off the CV:</div>
+            <div className="rd-kw">{no.map(k => <span key={k.term} className="rd-kw-chip" title={k.evidence}>{k.term}</span>)}</div>
+          </>}
+          <div className="rd-small">{yes.length} of {kw.length} will appear on the CV in the posting's exact spelling. If a missing one is true of you, say so in a question below or add it to your experience files.</div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+// The questions you answer before every draft. Each answer has a reach: this
+// job only, every CV from now on (a playbook rule), or a fact about your
+// experience (added to the playbook as evidence).
+const SCOPE_OPTIONS = [
+  ["job", "This job only"],
+  ["always", "Every CV from now on"],
+  ["fact", "A fact about my experience"],
+];
+const DraftQuestions = ({questions, answers, setAnswers}) => {
+  const get = (q) => answers[q.id] || {answer: "", scope: q.scopeHint || "job"};
+  const set = (q, patch) => setAnswers(a => ({...a, [q.id]: {...get(q), ...patch}}));
+  return (
+    <ol className="rd-qs">
+      {questions.map((q, i) => {
+        const a = get(q);
+        const done = a.answer.trim().length > 0;
+        return (
+          <li key={q.id} className={`card rd-q ${done ? "done" : ""}`}>
+            <div className="rd-q-head">
+              <span className="rd-opt-num" aria-hidden="true">{done ? <Icon name="check" size={12} stroke={2.4}/> : i + 1}</span>
+              <div>
+                <div className="rd-q-text">{q.question}</div>
+                {q.why && <div className="rd-small">{q.why}</div>}
+              </div>
+            </div>
+            {q.options.length > 0 && (
+              <div className="rd-q-opts detailed" role="group" aria-label="Suggested answers: pick one, then edit it to what really happened">
+                {q.options.map(o => (
+                  <button key={o} type="button" className={`rd-q-opt ${a.answer === o ? "on" : ""}`} aria-pressed={a.answer === o} onClick={() => set(q, {answer: a.answer === o ? "" : o})}>{o}</button>
+                ))}
+              </div>
+            )}
+            <textarea
+              className="textarea rd-textarea" rows={4} value={a.answer}
+              aria-label={`Your answer to question ${i + 1}`}
+              placeholder={q.options.length ? "Pick the closest one above and edit it to what really happened, or write your own" : "Your answer"}
+              onChange={e => set(q, {answer: e.target.value})}
+            />
+            <div className="rd-scope" role="radiogroup" aria-label="How far this answer applies">
+              <span className="rd-scope-label">Applies to</span>
+              {SCOPE_OPTIONS.map(([k, label]) => (
+                <button key={k} type="button" role="radio" aria-checked={a.scope === k} className={`rd-scope-opt ${a.scope === k ? "on" : ""}`} onClick={() => set(q, {scope: k})}>{label}</button>
+              ))}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 };
 
@@ -923,7 +1004,7 @@ const JobDetailsForm = ({job, setJob, invalid, onRoleType}) => (
                 <RoleTypePicker
                   value={roleTypeOf(job)}
                   onChange={(k) => {
-                    // The positioning options are written for one role type:
+                    // The job read is written for one role type:
                     // rebuild them for the new one.
                     const next = {...job, roleType: k};
                     onRoleType(next);
@@ -932,7 +1013,7 @@ const JobDetailsForm = ({job, setJob, invalid, onRoleType}) => (
                 <div className="foot-meta" style={{marginTop: 6}}>
                   {roleTypeOf(job) === "product"
                     ? "Written as a product application."
-                    : `Written for a ${ROLE_TYPE_OPTIONS.find(o => o.key === roleTypeOf(job)).label} reader: positioning options, CV, cover letter and fit score all use this lens.`}
+                    : `Written for a ${ROLE_TYPE_OPTIONS.find(o => o.key === roleTypeOf(job)).label} reader: the job read, the pitch, the CV, the cover letter and the fit score all use this lens.`}
                 </div>
               </div>
 
@@ -999,45 +1080,45 @@ const JobDetailsForm = ({job, setJob, invalid, onRoleType}) => (
             </div>
 );
 
-const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles, setAngles, toggleAngle, positioningNotes, setPositioningNotes, brief, onRereadBrief, skipCvTailoring, setSkipCvTailoring, startGenerate, generating, error, clearError, onBack, backLabel, onDelete}) => {
-  const b = brief.state === "done" ? brief.brief : null;
+const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, answers, setAnswers, qRefresh = "idle", onRefreshQuestions = null, positioningNotes, setPositioningNotes, brief, lookup, onRelookup, onRereadBrief, skipCvTailoring, setSkipCvTailoring, startGenerate, generating, error, clearError, onBack, backLabel, onDelete}) => {
+  // A job read from before the three-step pipeline has no questions: it is
+  // being rebuilt (ensure-brief), so don't treat it as ready.
+  const b = brief.state === "done" && brief.brief?.questions?.length > 0 ? brief.brief : null;
   const missing = !job.title || !job.company;
   const [detailsOpen, setDetailsOpen] = useStateW(missing);
-  useEffectW(() => { if (missing || error?.field) setDetailsOpen(true); }, [missing, error]);
+  useEffectW(() => { if (missing || (error?.field && error.field !== "questions")) setDetailsOpen(true); }, [missing, error]);
 
-  const hasAngle = angles.length > 0 || positioningNotes.trim().length > 0;
-  const canDraft = hasAngle && !missing && !generating;
+  // Every question is answered before a draft (a verbatim CV has no pitch to
+  // decide, so it skips them).
+  const questions = b?.questions || [];
+  const open = questions.filter(q => !(answers[q.id]?.answer || "").trim()).length;
+  const refreshing = qRefresh === "running";
+  const canDraft = !missing && !generating && (skipCvTailoring || (!!b && open === 0 && !refreshing));
   const excluded = (slug) => !context.experience.includes(slug);
   const rt = roleTypeOf(job);
   const rto = ROLE_TYPE_OPTIONS.find(o => o.key === rt);
   const isLink = /^https?:\/\//i.test(url || "");
 
-  // Keys: 1-4 pick an option (not while typing), Cmd/Ctrl+Enter drafts.
+  // Cmd/Ctrl+Enter drafts.
   const live = useRefW({});
-  live.current = {canDraft, startGenerate, count: b?.options?.length || 0, toggleAngle};
+  live.current = {canDraft, startGenerate};
   useEffectW(() => {
     const onKey = (e) => {
       const s = live.current;
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { if (s.canDraft) { e.preventDefault(); s.startGenerate(); } return; }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= s.count) { e.preventDefault(); s.toggleAngle(n - 1); }
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && s.canDraft) { e.preventDefault(); s.startGenerate(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const chosenTitles = b ? angles.map(i => b.options[i]?.title).filter(Boolean) : [];
   const barText =
     error ? `Couldn't draft: ${error.message}`
     : missing ? "Add the role title and company to draft."
-    : chosenTitles.length ? <>Angle{chosenTitles.length > 1 ? "s" : ""}: <b>{chosenTitles.join(" + ")}</b>{positioningNotes.trim() ? " + your instructions" : ""}</>
-    : positioningNotes.trim() ? <>Angle: <b>your own positioning</b></>
-    : brief.state === "running" ? "Reading the JD. Wait for the options, or write your own positioning."
-    : b ? "Pick one or more angles to draft."
-    : "Write your own positioning, or re-read the JD for options.";
+    : skipCvTailoring ? "The CV will be built from your profile as it is: no pitch, no review."
+    : brief.state === "running" ? "Reading the job. Your questions appear when it is done."
+    : !b ? "The job hasn't been read. Use Re-read JD."
+    : open > 0 ? `Answer ${open === 1 ? "the last question" : `${open} more questions`} to draft.`
+    : <>Ready. The app works out <b>the strongest pitch</b> for this role and writes the CV to it.</>;
 
   return (
     <div className="rd-shell">
@@ -1047,6 +1128,10 @@ const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles
         </button>
         <div className="rd-top-actions">
           {isLink && <a className="btn btn-ghost btn-sm" href={url} target="_blank" rel="noreferrer"><Icon name="link" size={12}/> Open posting</a>}
+          <button className="btn btn-ghost btn-sm" onClick={() => onRereadBrief()} disabled={brief.state === "running"}
+            title="Reads the JD again: fit score, requirement match, keywords and questions (one more model call)">
+            <Icon name="refresh" size={12}/> Re-read JD
+          </button>
           <button className="btn btn-ghost btn-sm" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(o => !o)}>
             <Icon name="edit" size={12}/> {detailsOpen ? "Hide job details" : "Edit job details"}
           </button>
@@ -1075,7 +1160,7 @@ const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles
         <div className="card rd-error" role="alert">
           <div>
             <div className="rd-error-title">Couldn't draft the application</div>
-            <div className="rd-text">{error.message}{error.field && <> Fix the <b>{error.field}</b> field under job details and draft again.</>}</div>
+            <div className="rd-text">{error.message}{error.field && error.field !== "questions" && <> Fix the <b>{error.field}</b> field under job details and draft again.</>}</div>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={clearError}>Dismiss</button>
         </div>
@@ -1086,6 +1171,8 @@ const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles
           onRoleType={(next) => { setJob(next); onRereadBrief(next); }}/>
       )}
 
+      <div className="rd-step-label"><span className="rd-step-num">1</span> Read + Fit: should you apply?</div>
+      <BriefStatus brief={brief}/>
       {b && (
         <section className="card rd-detail" aria-label="Fit, company and role">
           <FitSummary fit={b.fit}/>
@@ -1094,32 +1181,47 @@ const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles
           </div>
         </section>
       )}
+      {b && <MatchAndKeywords b={b} excluded={excluded}/>}
+      {onRelookup && <CompanyLookup lookup={lookup} onRetry={onRelookup}/>}
 
-      <section className="rd-angle" aria-label="Choose your angle">
-        <div className="rd-sec-head">
-          <div>
-            <h2 className="rd-h2">Choose your angle</h2>
-            <p className="rd-small">Pick one or more directions — combine a few if you like. The specifics (which stories lead, what to play up) are worked out when the CV is drafted.</p>
+      {!skipCvTailoring && (
+        <section className="rd-angle" aria-label="Questions before the CV is written">
+          <div className="rd-step-label"><span className="rd-step-num">2</span> Positioning + CV: your answers first</div>
+          <div className="rd-sec-head">
+            <div>
+              <h2 className="rd-h2">Before I write, {questions.length === 1 ? "one question" : `${questions.length || "three"} questions`}</h2>
+              <p className="rd-small">Each one asks about experience this role wants that I cannot find in your files yet. Your answers decide the pitch, and an answer marked "A fact about my experience" is kept and used on every later CV, so the next job's questions start from what you have told me.</p>
+            </div>
+            {b && onRefreshQuestions && (
+              <button className="btn btn-ghost btn-sm" onClick={onRefreshQuestions} disabled={refreshing}
+                title="Write three new questions for this job from everything you have answered so far. The fit score and the job read are not redone.">
+                <Icon name="refresh" size={12} className={refreshing ? "spin" : ""}/> New questions
+              </button>
+            )}
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => onRereadBrief()} disabled={brief.state === "running"}
-            title="Reads the JD again and rebuilds the fit score and the options (one more model call)">
-            <Icon name="refresh" size={12}/> Re-read JD
-          </button>
-        </div>
-        <BriefStatus brief={brief} anyChosen={angles.length > 0}/>
-        {b && <PositioningOptions b={b} selected={angles} onToggle={toggleAngle}/>}
-        <PositioningNotes anyChosen={angles.length > 0} notes={positioningNotes} setNotes={setPositioningNotes}/>
-      </section>
+          {refreshing
+            ? <div className="rd-status" role="status" aria-live="polite"><div className="pos-status"><Icon name="refresh" size={13} className="spin"/> Writing three new questions from everything you have answered so far…</div></div>
+            : b
+              ? <DraftQuestions questions={questions} answers={answers} setAnswers={setAnswers}/>
+              : <div className="rd-status rd-small" role="status">The questions come with the job read.</div>}
+          {qRefresh === "failed" && !refreshing && <div className="rd-small rd-warn" role="status">Couldn't write new questions just now. The earlier ones are shown; use "New questions" to try again.</div>}
+          <div className="rd-notes">
+            <div className="label">Anything else for this CV (optional)</div>
+            <textarea
+              className="textarea rd-textarea" rows={2}
+              value={positioningNotes} onChange={e => setPositioningNotes(e.target.value)}
+              placeholder="e.g., open with the Lineage Co-Pilot work; keep ShareChat to one line"
+            />
+          </div>
+        </section>
+      )}
 
       <ContextSection state={state} context={context} setContext={setContext}
         skipCvTailoring={skipCvTailoring} setSkipCvTailoring={setSkipCvTailoring}/>
 
       <div className="rd-bar">
         <div className={`rd-bar-text ${error ? "failed" : ""}`} role="status" aria-live="polite">{barText}</div>
-        <div className="rd-bar-keys" aria-hidden="true">
-          {b && <><span className="kbd">1</span>–<span className="kbd">{b.options.length}</span> pick</>}
-          <span className="kbd">⌘↵</span> draft
-        </div>
+        <div className="rd-bar-keys" aria-hidden="true"><span className="kbd">⌘↵</span> draft</div>
         <button className="btn btn-primary" disabled={!canDraft} onClick={startGenerate}>
           <Icon name="sparkle" size={12}/> {generating ? "Starting…" : "Draft CV"}
         </button>
@@ -1129,4 +1231,4 @@ const ReviewDraftScreen = ({url, job, setJob, state, context, setContext, angles
 };
 
 
-Object.assign(window, {WizardPage, PositioningPicker});
+Object.assign(window, {WizardPage, FitSummary, BriefAsk});

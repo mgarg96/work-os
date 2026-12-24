@@ -12,12 +12,15 @@ const INCLUDE_RE = /^\{\{include:\s*([\w.-]+\.md)\s*\}\}\s*$/gm;
 
 // Which pipeline step uses which prompt, and where it is called from.
 const PROMPT_USE = {
-  "extract-posting":           { step: 1, when: "After every scrape / pasted JD / uploaded file", code: "scrape.mjs#extractPosting" },
-  "positioning-brief":         { step: 2, when: "In the background right after a posting is scraped (fit score + positioning in one call); Re-read JD; editor Regenerate dialog", code: "brief.mjs#buildBrief" },
+  "extract-posting":           { step: 1, when: "Step 1, first: turns the fetched page / pasted JD / uploaded file into fields", code: "scrape.mjs#extractPosting" },
+  "job-read":                  { step: 1, when: "Step 1, in the background right after a posting is scraped: the job read, requirement match, ATS keywords, fit score and the questions you answer before drafting; also Re-read JD", code: "brief.mjs#buildBrief" },
+  "refresh-questions":         { step: 2, when: "Step 2, when a candidate is opened and its questions are older than your latest playbook entry, or from the New questions button: three new questions written from the saved job read and the playbook, without reading the job again", code: "brief.mjs#refreshQuestions" },
+  "company-lookup":            { step: 1, when: "Step 1, alongside the job read: a web search on the company, its direction, how the role fits and anything worth knowing before applying. Shown to you only, never sent to the CV writer", code: "brief.mjs#buildLookup" },
   "generate-cl":               { step: null, when: "Only when you ask: editor → Cover letter → Write / Regenerate cover letter", code: "tailor.mjs#regenerateCoverLetterDoc" },
-  "generate-cv":               { step: 3, when: "Drafting (first call)", code: "tailor.mjs#callTailor" },
-  "review-cv":                 { step: 4, when: "Drafting (right after the CV): reads the draft as the hiring side, fact-checks it, returns a corrected CV", code: "tailor.mjs#reviewCv" },
+  "generate-cv":               { step: 2, when: "Step 2, when you click Draft CV: decides the pitch, then writes the CV to it", code: "tailor.mjs#callTailor" },
+  "review-cv":                 { step: 3, when: "Step 3, right after the CV: reads the draft as the hiring side, fact-checks it, returns a corrected CV", code: "tailor.mjs#reviewCv" },
   "evaluate-fit":              { step: null, when: "Editor → Recompute fit; during drafting only when the application has no fit score yet", code: "fit.mjs#evaluateFit" },
+  "refine-gemini":             { step: null, when: "Last step of every draft and of Regenerate summary, for the About only; and Editor → Refine with Gemini, beside each Regenerate button: Google's Gemini rewords one part of a finished draft. It gets the job, the pitch and the CV, not your experience files, and a number or skill that was not already there is rejected", code: "gemini.mjs#refineWithGemini" },
   "regenerate-cv-section":     { step: null, when: "Editor → Regenerate summary / experience / project / skills", code: "tailor.mjs#regenerateCv*" },
   "generate-email":            { step: null, when: "Editor → Email tab", code: "tailor.mjs#generateEmail" },
   "generate-linkedin-message": { step: null, when: "Editor → LinkedIn tab", code: "tailor.mjs#generateLinkedinMessage" },

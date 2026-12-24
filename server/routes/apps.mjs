@@ -71,7 +71,7 @@ export default async function appsRoutes(app) {
     // the user can undo a bad manual override. The "before" snapshot captures
     // only the keys that changed — re-applied verbatim by the logs revert.
     const COMPANY_KEYS = [
-      "companyStage", "companyHeadcount", "companyHQ", "companyFunding",
+      "companyStage", "companyHeadcount", "companyHQ", "companyFounded", "companyFunding",
       "companyIndustry", "companyWebsite", "companyMeta", "remoteOk", "jobCountry",
       "roleType",
     ];
@@ -125,6 +125,78 @@ export default async function appsRoutes(app) {
     }
 
     return merged;
+  });
+
+  // ---- How the application was sent ----
+  // app.submissions = [{id, channel, date, via, contactName, contactRole,
+  // contactUrl, contactEmail, emailSource, note, outcome, loggedAt}]. One
+  // entry per method (and per person). `markSubmitted` also moves a drafting
+  // application to Submitted; without it the entries are just logged (e.g. a
+  // referral asked for before applying).
+  const SUB_CHANNELS = { portal: "Job portal", linkedin: "LinkedIn message", email: "Email", referral: "Referral request", other: "Other" };
+  const SUB_OUTCOMES = ["sent", "replied", "referred", "no-reply", "failed"];
+  const cleanStr = (v, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const cleanSubmission = (e) => {
+    if (!e || !SUB_CHANNELS[e.channel]) return null;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") ? e.date : new Date().toISOString().slice(0, 10);
+    return {
+      id: `sub_${Math.random().toString(36).slice(2, 10)}`,
+      channel: e.channel, date,
+      via: cleanStr(e.via, 120),
+      contactName: cleanStr(e.contactName, 120),
+      contactRole: ["recruiter", "hiring-manager", "employee", "other", ""].includes(e.contactRole) ? (e.contactRole || "") : "",
+      contactUrl: cleanStr(e.contactUrl, 300),
+      contactEmail: cleanStr(e.contactEmail, 200),
+      emailSource: cleanStr(e.emailSource, 80),
+      note: cleanStr(e.note, 1000),
+      outcome: SUB_OUTCOMES.includes(e.outcome) ? e.outcome : "sent",
+      loggedAt: new Date().toISOString(),
+    };
+  };
+
+  app.post("/api/apps/:id/submissions", async (req, reply) => {
+    const a = await readApp(req.params.id);
+    if (!a) { reply.code(404); return { error: "not found" }; }
+    const entries = (Array.isArray(req.body?.entries) ? req.body.entries : []).map(cleanSubmission).filter(Boolean);
+    if (!entries.length) { reply.code(400); return { error: "pick at least one way the application was sent" }; }
+    const now = new Date().toISOString();
+    const merged = { ...a, submissions: [...(a.submissions || []), ...entries], updatedAt: now };
+    const moving = !!req.body?.markSubmitted && a.stage !== "submitted";
+    if (moving) {
+      merged.stage = "submitted";
+      if (!a.submittedAt) merged.submittedAt = now;
+    }
+    await writeApp(merged);
+    const names = entries.map(e => SUB_CHANNELS[e.channel] + (e.contactName ? ` (${e.contactName})` : "")).join(", ");
+    await appendLog({
+      id: newLogId(), at: now, kind: "submit", appId: a.id,
+      title: moving ? `Moved ${a.company} → Submitted` : `Logged how it was sent — ${a.company}`,
+      detail: `${a.role} · via ${names}.`,
+      restorable: false,
+    }).catch(() => {});
+    return { app: merged };
+  });
+
+  app.patch("/api/apps/:id/submissions/:sid", async (req, reply) => {
+    const a = await readApp(req.params.id);
+    if (!a) { reply.code(404); return { error: "not found" }; }
+    const cur = (a.submissions || []).find(s => s.id === req.params.sid);
+    if (!cur) { reply.code(404); return { error: "no such entry" }; }
+    const p = req.body || {};
+    const next = { ...cur };
+    if (SUB_OUTCOMES.includes(p.outcome)) next.outcome = p.outcome;
+    if (typeof p.note === "string") next.note = cleanStr(p.note, 1000);
+    const merged = { ...a, submissions: a.submissions.map(s => s.id === cur.id ? next : s), updatedAt: new Date().toISOString() };
+    await writeApp(merged);
+    return { app: merged };
+  });
+
+  app.delete("/api/apps/:id/submissions/:sid", async (req, reply) => {
+    const a = await readApp(req.params.id);
+    if (!a) { reply.code(404); return { error: "not found" }; }
+    const merged = { ...a, submissions: (a.submissions || []).filter(s => s.id !== req.params.sid), updatedAt: new Date().toISOString() };
+    await writeApp(merged);
+    return { app: merged };
   });
 
   app.delete("/api/apps/:id", async (req, reply) => {

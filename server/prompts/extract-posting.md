@@ -30,6 +30,7 @@ The shape:
   "companyStage":     <string> — one of: "early" | "growth" | "late" | "enterprise" | "mnc" | "" (see ladder below). Empty string if you genuinely cannot tell,
   "companyHeadcount": <number|null> — best estimate of total employees as an integer (e.g., 250). null if absent. Prefer LinkedIn's "company size" if visible; otherwise infer from funding stage / public profile,
   "companyHQ":        <string> — headquarters city + country ("Bengaluru, India", "San Francisco, USA"); empty string if absent,
+  "companyFounded":   <number|null> — the year the company was founded (e.g., 2015), from the company About section / sidebar if shown, else a widely-known founding year for a well-known company; null if you genuinely cannot tell (never guess a specific year),
   "companyFunding":   <string> — short funding qualifier ("Series B · $50M raised · 2024", "Bootstrapped", "Public — NASDAQ:NET"); empty string if absent,
   "companyIndustry":  <string> — primary vertical/sector ("Fintech", "Developer tools", "AI infrastructure", "Healthcare"); empty string if absent,
   "companyWebsite":   <string> — canonical https URL of the company's homepage; empty string if absent,

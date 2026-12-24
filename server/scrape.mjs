@@ -10,7 +10,7 @@ import { chromium } from "playwright";
 
 import { claudeOneShot } from "./claude.mjs";
 import * as Jobs from "./jobs.mjs";
-import { attachBriefToCandidate } from "./brief.mjs";
+import { attachBriefToCandidate, attachLookupToCandidate } from "./brief.mjs";
 import { writeCandidate, appendLog } from "./store.mjs";
 import { withTrace, moveTrace, newRunId } from "./trace.mjs";
 import { newCandidateId, newLogId } from "./ids.mjs";
@@ -89,7 +89,7 @@ async function runScrape(jobId, { url }) {
 async function toCandidate(jobId, { url, posting, fetchSource }) {
   const id = newCandidateId();
   const createdAt = new Date().toISOString();
-  // The fit score and positioning options are built straight away, in the
+  // The job read (fit score included) and the web lookup are built straight away, in the
   // background, so the candidate card shows a fit score to triage by and
   // everything is ready when the CV is drafted. BRIEF_ON_SCRAPE=off defers it
   // to the first time the candidate is opened (ensure-brief).
@@ -104,7 +104,10 @@ async function toCandidate(jobId, { url, posting, fetchSource }) {
   Jobs.complete(jobId, { posting, fetchSource, candidateId: id });
   Jobs.markConsumed(jobId);
   await moveTrace(`job_${jobId}`, id);
-  if (eager) withTrace({ scope: id, run: newRunId(), runLabel: "Fit score + positioning options" }, () => attachBriefToCandidate(id, posting));
+  if (eager) {
+    withTrace({ scope: id, run: newRunId(), runLabel: "Read + Fit" }, () => attachBriefToCandidate(id, posting));
+    withTrace({ scope: id, run: newRunId(), runLabel: "Company lookup (web)" }, () => attachLookupToCandidate(id, posting));
+  }
 }
 
 async function runManualScrape(jobId, { url, rawText }) {

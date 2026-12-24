@@ -86,7 +86,11 @@
       }).join("");
       // Summary section is always titled "About" — plain, body-styled.
       const title = isSummary ? "About" : (sec.name || sec.id);
-      return '<section class="sec"><h2 class="sec-h">' + escapeHtml(title) + '</h2>' + entries + '</section>';
+      // Total experience beside the Experience heading (mirrors render.mjs;
+      // the server computes profile.totalExperience from the profile).
+      const meta = sec.id === "experience" && profile && profile.totalExperience
+        ? ' <span class="sec-h-meta">' + escapeHtml(profile.totalExperience) + '</span>' : "";
+      return '<section class="sec"><h2 class="sec-h">' + escapeHtml(title) + meta + '</h2>' + entries + '</section>';
     }).join("\n");
   }
 

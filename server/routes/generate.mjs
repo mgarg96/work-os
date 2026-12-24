@@ -1,7 +1,8 @@
 import { withRoleType } from "../role-type.mjs";
 import { startGenerateJob } from "../tailor.mjs";
 import { buildBrief } from "../brief.mjs";
-import { readProfile, readApp, readPosting, deleteCandidate, appendLog } from "../store.mjs";
+import { readProfile, readApp, readPosting, readCandidate, deleteCandidate, appendLog } from "../store.mjs";
+import { addFromAnswers } from "../playbook.mjs";
 import { newLogId } from "../ids.mjs";
 import { copyTrace } from "../trace.mjs";
 import { duplicateResponse } from "../dedupe.mjs";
@@ -38,11 +39,37 @@ export default async function generateRoutes(app) {
     // Applications only — the posting being drafted is itself still a queue row.
     const dup = await duplicateResponse(posting.url, { checkQueue: false });
     if (dup) { reply.code(409); return dup; }
+    // The questions from the job read are answered before every draft (the
+    // candidate asked for this to be mandatory). A verbatim CV skips them.
+    const questions = contextMask?.brief?.questions || [];
+    const answers = Array.isArray(contextMask?.answers) ? contextMask.answers : [];
+    if (!contextMask?.skipCvTailoring) {
+      const open = questions.filter(q => !answers.some(a => a?.id === q.id && String(a?.answer || "").trim()));
+      if (open.length) {
+        reply.code(400);
+        return { error: `Answer ${open.length === 1 ? "the remaining question" : `the ${open.length} remaining questions`} before drafting.`, field: "questions" };
+      }
+    }
+    // Answers scoped "always" / "fact" join the resume playbook, so the next
+    // job is not asked the same thing and every later CV follows them.
+    const learned = await addFromAnswers(answers).catch(() => ({ rules: 0, facts: 0 }));
+    if (learned.rules || learned.facts) {
+      await appendLog({
+        id: newLogId(), at: new Date().toISOString(), kind: "profile",
+        title: "Resume playbook updated from your answers",
+        detail: `${posting.company}: ${learned.rules} rule${learned.rules === 1 ? "" : "s"}, ${learned.facts} fact${learned.facts === 1 ? "" : "s"} added`,
+        restorable: false,
+      }).catch(() => {});
+    }
+    // The web lookup stays with the application for reference (never sent to
+    // the CV writer).
+    const cand = candidateId ? await readCandidate(candidateId).catch(() => null) : null;
+    const appExtras = cand?.lookup?.state === "done" ? { companyLookup: cand.lookup.data } : {};
     const profile = await readProfile();
     // Persists a placeholder app + empty docs synchronously, then runs the LLM
     // pipeline in the background. Returns the placeholder so the wizard can drop
     // it into the progress tray and navigate away immediately.
-    const { jobId, appId, app: placeholder } = await startGenerateJob({ posting, profile, contextMask: contextMask || {}, fetchSource });
+    const { jobId, appId, app: placeholder } = await startGenerateJob({ posting, profile, contextMask: contextMask || {}, fetchSource, appExtras });
     // Drafted from the Candidate page: it is an application now.
     if (candidateId) {
       // Its extract + positioning-options calls join the application's trace.
@@ -58,7 +85,7 @@ export default async function generateRoutes(app) {
     return { jobId, appId, app: placeholder };
   });
 
-  // Positioning options for an existing application, from its cached posting
+  // The job read for an existing application, from its cached posting
   // (the editor's Regenerate dialog, for apps drafted before briefs existed).
   app.post("/api/apps/:id/brief", async (req, reply) => {
     const a = await readApp(req.params.id);

@@ -75,7 +75,7 @@ export default async function scrapeRoutes(app) {
         errorKind: j.errorKind || null,
         title:     j.result?.posting?.title || "",
         company:   j.result?.posting?.company || "",
-        briefState: j.brief?.state || null,   // positioning options: running | done | failed
+        briefState: j.brief?.state || null,   // job read: running | done | failed
       }));
     return { scrapes };
   });

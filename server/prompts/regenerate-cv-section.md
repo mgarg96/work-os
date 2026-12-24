@@ -17,11 +17,13 @@ The user message tells you which `target` you're regenerating:
 - `skills` — the entire Skills section (all rows).
 
 The candidate's profile, the job posting, the stored positioning for this
-application (a `## Positioning brief` with the positioning the user chose:
-the JD's ranked must-haves, the chosen angle, lead story and the user's own
-instructions; or a legacy manual directive; already decided — you are not choosing it here, just
-staying consistent with it), and the CURRENT content of the piece you're
-regenerating are provided. For `target: summary` a **Traits & values**
+application (a `## Positioning brief` with the JD's ranked must-haves, the
+CHOSEN POSITIONING the CV was written to and its LEAD STORY; already
+decided — you are not choosing it here, just staying consistent with it),
+and the CURRENT content of the piece you're regenerating are provided. A
+**Resume playbook** (the candidate's standing rules for every CV, plus
+facts about their experience that count as evidence) and their **answers
+for this application** may be included: follow them. For `target: summary` a **Traits & values**
 block is also included: the candidate's trait bank (`name`, `meaning` in
 their own words, `evidence` moments from past roles). Use it only for the
 summary. A narrower, target-specific slice of the
@@ -36,7 +38,7 @@ Output a strict JSON object **wrapped between the sentinels `<<<JSON>>>` and
 
 ```
 // target: summary
-{ "summary": "<3-sentence, 60-85 word first-person paragraph>" }
+{ "summary": "<4-sentence, 85-110 word first-person paragraph, at most two numbers>" }
 
 // target: experience
 { "bullets": ["<bullet 1>", "<bullet 2>", ...] }   // same count as the current entry, give or take one; never more than 5
@@ -117,7 +119,7 @@ change it.
 
 ### `skills`
 
-3-4 rows, each at most 8 items, ordered by what this JD cares about. Keep
+4-5 rows, each 8-12 items, ordered by what this JD cares about. Keep
 the current group names unless feedback says otherwise; you may drop a
 group the JD does not touch. Every item must be something the profile or
 corpus shows the candidate doing. Prefer `[core]`/`[strong]` skills from

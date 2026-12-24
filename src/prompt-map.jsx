@@ -14,19 +14,26 @@ const { useState: useStateM, useEffect: useEffectM, useMemo: useMemoM, useRef: u
 
 // The steps in my own words. `pipe` = the matching entry in debug.jsx's
 // PIPELINE (what it reads / produces), shown behind the info button.
+// `num` = the step number shown on the card (the three steps of the
+// pipeline; fetching and your own turn have none).
 const FLOW = [
-  {id: "scrape",  short: "Fetch", pipe: "1", title: "Fetch the job post", does: "Opens the link and pulls the readable text off the page.", prompt: null},
-  {id: "extract", short: "Read", pipe: "2", title: "Read the job post", does: "Turns the page text into fields: title, company, requirements, role type.", prompt: "extract-posting"},
-  {id: "brief",   short: "Fit + angle", pipe: "3", title: "Score the fit, work out the angle", does: "One call per candidate: scores how well you fit, names what the reader screens for and proposes 4 ways to pitch you.", prompt: "positioning-brief"},
-  {id: "choose",  short: "You", pipe: "4", title: "You decide and pick the angle", does: "You use the fit score to choose which jobs to pursue, then pick an option or write your own instructions.", prompt: null, you: true},
-  {id: "cv",      short: "CV", pipe: "5", title: "Write the CV", does: "Writes the CV to prove the signals this reader screens for, inside a length budget.", prompt: "generate-cv"},
-  {id: "review",  short: "Review", pipe: "6", title: "Read it like a recruiter", does: "A second pass scores the CV, fact-checks every claim and returns corrections.", prompt: "review-cv"},
-  {id: "gate",    short: "Check", pipe: "7", title: "Accept or reject the fixes", does: "Code, not the LLM: rejects any fix that changes a role or adds an unverified number.", prompt: null},
+  {id: "scrape",  short: "Fetch", pipe: "F", title: "Fetch the job post", does: "Opens the link and pulls the readable text off the page.", prompt: null},
+  {id: "read",    num: 1, short: "Read + Fit", pipe: "1", title: "Read + Fit", does: "Reads the job against your experience: the fit score, what the role asks for, where you meet each requirement, the ATS keywords and 3 questions for you. A web lookup adds where the company is heading and anything worth knowing before you apply.", prompt: "job-read"},
+  {id: "choose",  short: "You", pipe: "You", title: "You decide and answer", does: "You decide whether to apply, then answer the questions. Answers you mark for every CV become rules in your resume playbook.", prompt: null, you: true},
+  {id: "cv",      num: 2, short: "Positioning + CV", pipe: "2", title: "Positioning + CV", does: "Works out the strongest pitch for you from the posting, your answers and your playbook, then writes the CV to it: who you are and why you fit, outcomes, and the keywords a screening system looks for.", prompt: "generate-cv"},
+  {id: "review",  num: 3, short: "Screen review", pipe: "3", title: "CV screen review", does: "Reads the CV as a recruiter and a hiring manager, checks it delivers the pitch, fact-checks every claim, counts the keywords and returns corrections. Code accepts them only if no role, date or unverified number changed.", prompt: "review-cv"},
+];
+// The two smaller calls inside step 1, each with its own prompt file.
+const STEP_PARTS = [
+  {id: "extract", short: "Read the page", pipe: "1", title: "Step 1 · Read the page", does: "First: turns the fetched text into fields (title, company, requirements, role type) so the candidate appears at once.", prompt: "extract-posting"},
+  {id: "lookup",  short: "Web lookup", pipe: "1", title: "Step 1 · Web lookup", does: "Alongside the job read: searches the web for the company, its direction, what this role would change and anything worth knowing. Shown to you only.", prompt: "company-lookup"},
 ];
 const ON_REQUEST = [
+  {id: "newq",    short: "New questions", pipe: "2", title: "New questions", does: "Review & draft → New questions, and by itself when you open a candidate whose questions are older than your latest playbook entry. Writes three new questions from the saved job read and your playbook; the job is not read again.", prompt: "refresh-questions"},
   {id: "cl",      short: "Cover letter", pipe: "CL", title: "Cover letter", does: "Editor → Cover letter → Write cover letter. Not written during drafting.", prompt: "generate-cl"},
+  {id: "refine",  short: "Refine (Gemini)", title: "Refine with Gemini", does: "Editor → Refine with Gemini, beside each Regenerate button. Google's Gemini refines the positioning and wording of one part. The About gets it by default as the last drafting step (always the tight, high-impact version); a role, a project, skills or the cover letter only when you press the button. It adds no facts: it never sees your experience files, and a new number or skill is rejected.", prompt: "refine-gemini"},
   {id: "section", short: "Section", title: "Rewrite one CV section", does: "Editor → Regenerate summary, experience, project or skills.", prompt: "regenerate-cv-section"},
-  {id: "fit",     short: "Re-score fit", pipe: "Fit", title: "Re-score the fit", does: "Editor → Recompute fit. The usual score comes from step 3.", prompt: "evaluate-fit"},
+  {id: "fit",     short: "Re-score fit", pipe: "Fit", title: "Re-score the fit", does: "Editor → Recompute fit. The usual score comes from step 1.", prompt: "evaluate-fit"},
   {id: "email",   short: "Email", title: "Recruiter email", does: "Editor → Email tab.", prompt: "generate-email"},
   {id: "li",      short: "LinkedIn", title: "LinkedIn message", does: "Editor → LinkedIn tab.", prompt: "generate-linkedin-message"},
   {id: "rq",      short: "Referral", title: "Referral answer", does: "Editor → Referral tab.", prompt: "generate-referral-question"},
@@ -391,7 +398,10 @@ const StepStrip = ({step, byName, onPick, navigate}) => {
   return (
     <div className="lm-strip" aria-label="Steps">
       <div className="lm-strip-row">
-        {FLOW.map((s, i) => <React.Fragment key={s.id}>{i > 0 && <Icon name="chevronRight" size={10}/>}{pill(s, i + 1)}</React.Fragment>)}
+        {FLOW.map((s, i) => <React.Fragment key={s.id}>{i > 0 && <Icon name="chevronRight" size={10}/>}{pill(s, s.num ?? null)}</React.Fragment>)}
+        <span className="lm-strip-sep" aria-hidden="true"/>
+        <span className="lm-strip-label">Inside step 1</span>
+        {STEP_PARTS.map(s => pill(s))}
         <span className="lm-strip-sep" aria-hidden="true"/>
         <span className="lm-strip-label">On request</span>
         {ON_REQUEST.map(s => pill(s))}
@@ -510,14 +520,18 @@ const ThoughtProcess = ({step, prompts, reload, navigate, addToast, guard}) => {
 // ---- Workflow: the full flow --------------------------------------------
 const Workflow = ({byName, onPick, navigate}) => (
   <section className="lm-flow-wrap" aria-label="Steps">
-    <div className="lm-layer-label">From a job link to a reviewed CV <span>Pick an LLM step to see and edit its thought process. The <Icon name="info" size={11}/> shows what a step reads and produces.</span></div>
+    <div className="lm-layer-label">From a job link to a reviewed CV in three steps <span>Pick an LLM step to see and edit its thought process. The <Icon name="info" size={11}/> shows what a step reads and produces.</span></div>
     <div className="lm-flow">
       {FLOW.map((s, i) => (
         <React.Fragment key={s.id}>
           {i > 0 && <Arrow/>}
-          <StepNode step={s} index={i + 1} meta={byName[s.prompt]} active={false} onPick={onPick} navigate={navigate}/>
+          <StepNode step={s} index={s.num ?? null} meta={byName[s.prompt]} active={false} onPick={onPick} navigate={navigate}/>
         </React.Fragment>
       ))}
+    </div>
+    <div className="lm-layer-label lm-sub">Inside step 1: two smaller calls with their own prompts</div>
+    <div className="lm-flow lm-flow-side">
+      {STEP_PARTS.map(s => <StepNode key={s.id} step={s} meta={byName[s.prompt]} active={false} onPick={onPick} navigate={navigate} small/>)}
     </div>
     <div className="lm-layer-label lm-sub">Only when you ask, from the editor</div>
     <div className="lm-flow lm-flow-side">
@@ -533,7 +547,7 @@ const KnowMorePage = ({navigate, params, addToast}) => {
   useEffectM(() => { reload(); }, []);
   const guard = useRefM(() => true);                 // "ok to leave unsaved edits?"
 
-  const all = [...FLOW, ...ON_REQUEST];
+  const all = [...FLOW, ...STEP_PARTS, ...ON_REQUEST];
   // Old links: ?tab=prompts&prompt=name opens the step that uses that prompt.
   const fromPrompt = params.prompt ? all.find(s => s.prompt === params.prompt) : null;
   const tab = (params.tab === "thought" || fromPrompt) ? "thought" : "workflow";

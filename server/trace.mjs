@@ -9,7 +9,7 @@
 //     of the URL and names the run after the route ("Regenerate summary"…).
 //   - Background work sets its own scope with withTrace(): scrape extraction
 //     (`job_{jobId}`, moved onto the candidate once it exists), the candidate's
-//     positioning options, and each drafting run of an application.
+//     job read and web lookup, and each drafting run of an application.
 //
 // When a candidate is drafted its trace is copied onto the new application, so
 // an application's trace reads extract → positioning → cover letter → CV → fit.
@@ -57,9 +57,12 @@ function locked(file, fn) {
 // Friendly step name per prompt file.
 export const STEP_LABEL = {
   "extract-posting": "Extract posting",
-  "positioning-brief": "Fit score + positioning options",
+  "job-read": "Read + Fit",
+  "refresh-questions": "New questions",
+  "refine-gemini": "Refine with Gemini",
+  "company-lookup": "Company lookup (web)",
   "generate-cl": "Cover letter",
-  "generate-cv": "CV",
+  "generate-cv": "Positioning + CV",
   "review-cv": "CV screen review",
   "product-signals": "Signal list: what the CV must prove",
   "evaluate-fit": "Fit score",

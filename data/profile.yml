@@ -1,12 +1,10 @@
 personal:
   fullName: Madhur Garg
-  headline: Product Leader | Full Stack Builder | Ex-Founder | Speaker | BITS Pilani
+  headline: Product & Data | Ex-Founder | Speaker | BITS Pilani Alum
   email: garg.madhur96@gmail.com
   phone: +91 77740 49811
   location: Bangalore, India
   links:
-    - label: Portfolio
-      url: https://madhurgarg.com
     - label: LinkedIn
       url: https://www.linkedin.com/in/madhurgarg96/
     - label: GitHub
@@ -215,39 +213,6 @@ notes: >-
   analytics schema across 9 destinations.
 
   Portfolio: madhurgarg.com
-
-# Madhur's own account of which hiring signals his experience proves and where.
-# First-person ground truth, corrected over time from reviewing the positioning
-# brief's "what you can prove" panel. The brief treats it as evidence on a par
-# with the experience corpus (server/prompts/positioning-brief.md). Signal ids
-# match server/prompts/product-signals.md. Add to it whenever an evaluation
-# understates or misattributes the real experience — only facts Madhur states.
-proven_signals:
-  - signal: customer            # First-hand customer contact
-    proven: strong
-    where:
-      - "shopclips (Co-founder): onboarded 50 D2C brands as customers, hands-on"
-      - "inc42 / Datalabs (Head of Product): first-hand B2B client conversations while selling Datalabs"
-      - "alation / Lineage (Senior PM): worked directly with 100+ accounts (319 cases across 129 accounts)"
-  - signal: judgment            # Judgment on what to build
-    proven: strong
-    where:
-      - "shopclips (Co-founder)"
-      - "inc42 / Datalabs (Head of Product)"
-      - "alation / Lineage (Senior PM)"
-    note: "Deciding what to build is a constant across all three roles, not a single artefact."
-  - signal: outcome             # Outcomes, not output
-    proven: strong
-    where:
-      - "alation / Lineage (Senior PM)"
-      - "inc42 / Datalabs (Head of Product)"
-      - "shopclips (Co-founder)"
-  - signal: leadership          # Leading without authority / team leadership
-    proven: strong
-    where:
-      - "shopclips (Co-founder): led the founding team"
-      - "inc42 / Datalabs (Head of Product): built and led a 10-person cross-functional team"
-    note: "Team management and cross-functional leadership proven as founder and Head of Product."
 traits:
   - id: trait-evidence
     name: Evidence over opinion
@@ -377,3 +342,29 @@ traits:
         story: >-
           Our Tier 2/3 users had no bank accounts and UPI wasn't yet widely used, so we let them deposit cash at the
           same retail outlets, which then became a platform-wide monetization channel.
+proven_signals:
+  - signal: customer
+    proven: strong
+    where:
+      - 'shopclips (Co-founder): onboarded 50 D2C brands as customers, hands-on'
+      - 'inc42 / Datalabs (Head of Product): first-hand B2B client conversations while selling Datalabs'
+      - 'alation / Lineage (Senior PM): worked directly with 100+ accounts (319 cases across 129 accounts)'
+  - signal: judgment
+    proven: strong
+    where:
+      - shopclips (Co-founder)
+      - inc42 / Datalabs (Head of Product)
+      - alation / Lineage (Senior PM)
+    note: Deciding what to build is a constant across all three roles, not a single artefact.
+  - signal: outcome
+    proven: strong
+    where:
+      - alation / Lineage (Senior PM)
+      - inc42 / Datalabs (Head of Product)
+      - shopclips (Co-founder)
+  - signal: leadership
+    proven: strong
+    where:
+      - 'shopclips (Co-founder): led the founding team'
+      - 'inc42 / Datalabs (Head of Product): built and led a 10-person cross-functional team'
+    note: Team management and cross-functional leadership proven as founder and Head of Product.

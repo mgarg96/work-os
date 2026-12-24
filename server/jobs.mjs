@@ -2,7 +2,7 @@
 // Disposable: not persisted across restarts.
 import { newJobId } from "./ids.mjs";
 
-const STAGES = ["queued", "scraping", "extracting", "positioning", "drafting-cl", "drafting-cv", "assembling-cv", "reviewing-cv", "evaluating-fit", "complete", "failed"];
+const STAGES = ["queued", "scraping", "extracting", "positioning", "drafting-cl", "drafting-cv", "assembling-cv", "reviewing-cv", "refining-about", "evaluating-fit", "complete", "failed"];
 const STAGE_PROGRESS = {
   "queued":         0.05,
   "scraping":       0.15,
@@ -12,6 +12,7 @@ const STAGE_PROGRESS = {
   "drafting-cv":    0.80,
   "assembling-cv":  0.82,
   "reviewing-cv":   0.88,
+  "refining-about": 0.91,
   "evaluating-fit": 0.93,
   "complete":       1.00,
   "failed":         1.00,

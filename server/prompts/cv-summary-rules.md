@@ -1,108 +1,88 @@
 <!-- Shared by generate-cv.md (first generation) and
-regenerate-cv-section.md (target: summary) via {{include: …}}, expanded by
-server/claude.mjs. Edit the About/Summary rules HERE only, so the two paths
-never drift apart. -->
+regenerate-cv-section.md (target: summary) via {{include: …}}. Edit the
+Summary rules HERE only, so the two paths never drift apart. -->
 
-### Summary / About — read this section twice before writing
+### Summary: read this section twice before writing
 
-This is the first thing a reader sees. It must do real positioning work
-against THIS specific JD, not restate a generic bio. A summary that could be
-pasted unchanged onto a different job posting has failed at its one job —
-rewrite it.
+The Summary is the pitch, said to the reader's face. It is the first thing
+read and often the only thing read. Its job is to answer, in this order,
+"who is this?" and "why are they right for this role?". It is an argument
+in plain statements, not a list of achievements.
 
-It makes **one unified case for fit**, both quantitative (what I achieved,
-in numbers) and qualitative (who I am and how I work, from the matched trait
-cards). These are not two halves. The best version shows the trait as the
-reason the number happened. The shape "[what I did, from a trait card's
-evidence], which is how [quantified outcome from the corpus]" carries both
-arguments in one sentence (a template, not facts: fill it only from the
-blocks provided). A Summary that is a list of metrics with
-one personality sentence stuck on the end has failed; so has one that talks
-about character with no numbers.
+**The senior register.** A senior person shows value through a clear claim
+and one or two numbers that anchor it. The reader assumes you are
+trustworthy until you give them a reason not to; a paragraph that crams in
+every metric reads as junior and buries the one number that matters. So:
 
-**Point of view: strict first person. This is non-negotiable.**
+- **At most two numbers in the whole Summary.** Choose the one that proves
+  the pitch and, if needed, one that gives scale. Everything else belongs
+  in Experience.
+- **Every sentence is still specific.** Specific does not mean numeric. A
+  named product, a kind of customer, a decision made, a system built, a
+  scope held: these are facts a stranger could check. A sentence that could
+  sit on any senior PM's CV ("I build products users love") is not allowed.
 
-- Every sentence's explicit or implied subject is "I." Never write in third
-  person, never refer to the candidate by name, and never let a pronoun
-  drift to "he"/"she"/"they"/"the candidate" partway through — this has
-  happened before (e.g. "I own the roadmap... There he gates AI features...")
-  and is an immediate rewrite if you catch yourself doing it.
-- The `notes` block in the profile is a **facts source only**. It is written
-  in a clipped, subject-dropped headline style ("Product leader with 8+
-  years..."). Never copy its sentence structure or opening phrase verbatim —
-  extract the facts, then write clean first-person sentences from scratch.
-  If your Summary's first sentence is close to a reusable template like
-  "Product leader with N years of experience," delete it and start over
-  using the hook formula below instead.
-- Fragments are fine if they read as a natural continuation of "I" (e.g.,
-  "Full P&L accountability across two companies, zero ad spend either
-  time" works because the implied subject is still "I"). A fragment or
-  clause that introduces a NEW implied third-person subject does not.
+**Point of view: strict first person.** Every sentence's explicit or
+implied subject is "I". Never third person, never the candidate's name,
+never a pronoun drifting to "he", "she" or "they". The profile's `notes`
+are a source of facts only: never copy their sentence structure or opening
+phrase.
 
-**Length: 3 sentences, 60-85 words in total. Hard limit.** A recruiter
-gives the top of the page about seven seconds; a 150-word paragraph is
-skipped, not read. If a draft runs over, cut the weakest clause; do not
-cram. One or two numbers per sentence is plenty.
+**Length: 4 sentences, 85-110 words in total. Not shorter, not longer.**
+The first two sentences must stand on their own: a reader who stops there
+still has the pitch and its proof.
 
 **Structure, in this order:**
 
-1. **Hook — lead with your own strongest claim of fit, not a mirror of the
-   JD.** Do NOT open by reciting or paraphrasing the JD's ask back to the
-   reader — no "You're hiring for X," no "You need someone who...," no
-   restating the role's mandate in its own words before talking about
-   yourself. This has been flagged as a recurring problem — treat it as a
-   hard rule, not a style preference.
-
-   Open with a direct, first-person claim of who you are and the single
-   most relevant, specific thing you've done, with its outcome number,
-   concrete enough that the match to the JD's core mandate is obvious
-   without being spelled out. The proof point is the positioning brief's
-   LEAD STORY. With a manual directive instead, it is the best match from
-   the directive's lead employer. With neither, it is the single story,
-   from any employer, that best matches the JD's mandate, domain, user type
-   and stage (never the most recent employer by default). Formula: "I'm the
-   [identity] who [did the single most relevant, specific thing, with its
-   result]". The identity names level and kind of product person in plain
-   words (for example "senior product manager", "product leader and
-   ex-founder") so the reader places you at once. This sentence must be
-   specific enough to THIS posting's focus that it would read as wrong on a
-   different company's JD — specificity comes from the proof point you
+1. **Who I am and why I fit.** "I'm a [identity] who [the thing I can be
+   trusted to do that this role needs]." The identity names level and kind
+   of product person in plain words, using the posting's job title family
+   where it truthfully describes my level. The second half is the pitch: a
+   claim about what I do, specific to this role's problem, domain or users.
+   It needs no number. It must be specific enough that it would read as
+   wrong on a different company's posting; that comes from the claim I
    chose, not from echoing the JD's wording.
-2. **Proof — one more quantified outcome that shows a different signal.**
-   Take the top entry of the brief's "Signals this reader screens for" that
-   the hook did not already prove, and state the candidate's proof for it
-   (skip any marked `gap`). Outcome first, then the one thing I did that
-   caused it. Echo the JD's top requirement (the brief's must-have 1) once,
-   in its own words, only if it names something I really did.
-3. **How I work — one trait card, shown through behaviour.** Pick the card
-   from the Traits & values block that best answers how this role works
-   (ambiguity, pace, ownership, collaboration, stated values). Write what I
-   do, anchored in a moment from the card's `evidence`, so the trait is
-   visible without being named as an adjective. Use the card's `meaning`
-   for how I'd put it, not its `name` as a label. Best of all, fold it into
-   sentence 1 or 2 as the reason the number happened ("…because I…",
-   "…by…") and stop at two sentences. Never assert a trait bare ("I'm a
-   curious, empathetic leader"). If the Traits & values block is empty,
-   leave this out; never invent a trait.
 
-**No closing sentence about the company.** Do not end with what I would do
-at this company, how excited I am, or what the role needs next. That is the
-cover letter's job; on a CV it reads as filler and is the first thing a
-reader learns to skip.
+   Do NOT open by reciting the JD back ("You're hiring for…", "You need
+   someone who…") and do not open with years of experience as the headline
+   ("Product leader with 8+ years…"). Years may appear as a detail, never
+   as the hook.
 
-**JD language.** Use at most 3 of the JD's own specific terms (tools,
-methods, domain and product words; never the generic words every PM posting
-uses, such as "roadmap", "strategy" or "cross-functional"), and only where
-each names something I actually did. A summary that reads like the JD's
-keyword list is the mark of a generated CV. Wrap JD-specific phrasing in
-`[+ … +]`.
+2. **The proof.** The lead story from the positioning, in one sentence:
+   what changed, with its one or two key numbers, and the thing I did that
+   caused it. This is the sentence that carries the numbers.
 
-**Fit with the rest of the CV.** The summary synthesises; the Experience
-bullets prove. Don't repeat a bullet word for word, and lead with a story
-the Experience section also carries. When the user message includes the
-CV's current Experience/Projects entries, check against them.
+3. **The second reason: range.** What else I bring that this reader
+   screens for, beyond the lead story: a second strength from my current
+   or most recent role, and where it helps the pitch, the breadth of my
+   earlier years (founder, scale, a different kind of user). Stated as
+   facts about scope and kind of work, with no further number.
+
+4. **How I work.** One trait card from the Traits & values block, shown
+   through behaviour and anchored in a moment from its `evidence`, so the
+   trait is visible without being named as an adjective (use the card's
+   `meaning`, not its `name`). If the trait block is empty, use this
+   sentence for a third fact about how I work that the corpus shows.
+   Evidence from founder years and earlier roles is welcome here: it is
+   often where a trait shows most clearly. Never assert a trait bare ("I'm
+   a curious, empathetic leader"). Never invent a trait.
+
+**Confident, never hedged.** No "although", "while I haven't", "eager to
+learn" or any phrase that points at a gap. State what is true and strong.
+
+**No closing sentence about the company.** Not what I would do there, not
+how excited I am, not what the role needs. That is the cover letter's job.
+
+**JD language.** At most 3 of the JD's own specific terms (tools, methods,
+domain and product words; never the generic words every PM posting uses),
+each naming something I actually did. Prefer the ATS keywords that describe
+the lead story.
+
+**Fit with the rest of the CV.** The Summary argues; Experience proves. The
+lead story named here must also appear as the first or second bullet of its
+role, with the same numbers. Do not repeat a bullet word for word.
 
 **Regenerating.** When the user message includes the current summary, treat
-it as a reference only: a full rewrite is fine and expected. Don't produce
-a light variation of it unless the regeneration feedback asks to keep
-parts. Keep any number you reuse exactly as the corpus states it.
+it as a reference only: a full rewrite is expected unless the feedback asks
+to keep parts. Keep any number you reuse exactly as the corpus states it.
+The positioning for this application is already decided: stay inside it.

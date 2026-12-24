@@ -12,6 +12,7 @@ The shape:
   "companyStage":     <string> — one of: "early" | "growth" | "late" | "enterprise" | "mnc" | "",
   "companyHeadcount": <number|null> — best integer estimate of total employees,
   "companyHQ":        <string> — headquarters city + country ("Bengaluru, India"); "" if unknown,
+  "companyFounded":   <number|null> — the year the company was founded (e.g., 2015); null if unknown (never guess a specific year),
   "companyFunding":   <string> — short funding qualifier ("Series B · $50M raised", "Bootstrapped", "Public — NASDAQ:NET"); "" if unknown,
   "companyIndustry":  <string> — primary vertical ("Fintech", "Developer tools"); "" if unknown,
   "companyWebsite":   <string> — canonical https URL; "" if unknown,

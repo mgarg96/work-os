@@ -1,5 +1,5 @@
 <!-- Shared by evaluate-fit.md (Recompute fit in the editor) and
-positioning-brief.md (the fit score every candidate gets) via {{include: …}}.
+job-read.md (the fit score every candidate gets) via {{include: …}}.
 This is the ONE place the fit dimensions and their scales are defined. The
 0-100 number and the verdict are computed in code (server/fit.mjs#normalizeFit)
 from the dimension scores, with the weights written under Aggregation. -->

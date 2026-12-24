@@ -15,7 +15,9 @@ import { stripMarkers } from "./render.mjs";
 import { evaluateFit } from "./fit.mjs";
 import { resolveRoleType, withRoleType, pushRoleTypeBlock, ROLE_TYPE_LABEL } from "./role-type.mjs";
 import { withTrace } from "./trace.mjs";
-import { buildBrief, selectedOption, pushBriefBlock, usesBrief } from "./brief.mjs";
+import { buildBrief, selectedOption, pushBriefBlock, pushJobReadBlock, pushKeywordLines, usesBrief } from "./brief.mjs";
+import { readPlaybook, pushPlaybookBlock, pushAnswersBlock } from "./playbook.mjs";
+import { refineAbout } from "./gemini.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CV_PROMPT            = path.join(__dirname, "prompts", "generate-cv.md");
@@ -35,6 +37,7 @@ const STAGE_PROGRESS = {
   "drafting-cv":    0.80,
   "assembling-cv":  0.82,
   "reviewing-cv":   0.88,
+  "refining-about": 0.91,
   "evaluating-fit": 0.93,
   "complete":       1.00,
   "failed":         1.00,
@@ -80,7 +83,7 @@ async function markGenFailed(appId, err) {
  *
  * Returns `{ jobId, appId, app }` where `app` is the persisted placeholder.
  */
-export async function startGenerateJob({ posting, profile, contextMask, fetchSource = "playwright", appId: existingAppId = null }) {
+export async function startGenerateJob({ posting, profile, contextMask, fetchSource = "playwright", appId: existingAppId = null, appExtras = {} }) {
   const jobId = Jobs.createJob();
   const appId = existingAppId || newAppId();
   const cvId  = newCvDocId(appId);
@@ -102,6 +105,7 @@ export async function startGenerateJob({ posting, profile, contextMask, fetchSou
 
   const placeholderApp = {
     ...(existingApp || {}),
+    ...(appExtras || {}),      // e.g. companyLookup carried over from the candidate
     id:       appId,
     role:     posting.title,
     company:  posting.company,
@@ -124,6 +128,7 @@ export async function startGenerateJob({ posting, profile, contextMask, fetchSou
     companyStage:     existingApp?.companyStage     || posting.companyStage     || "",
     companyHeadcount: (typeof existingApp?.companyHeadcount === "number") ? existingApp.companyHeadcount : ((typeof posting.companyHeadcount === "number") ? posting.companyHeadcount : null),
     companyHQ:        existingApp?.companyHQ        || posting.companyHQ        || "",
+    companyFounded:   (typeof existingApp?.companyFounded === "number") ? existingApp.companyFounded : ((typeof posting.companyFounded === "number") ? posting.companyFounded : null),
     companyFunding:   existingApp?.companyFunding   || posting.companyFunding   || "",
     companyIndustry:  existingApp?.companyIndustry  || posting.companyIndustry  || "",
     companyWebsite:   existingApp?.companyWebsite   || posting.companyWebsite   || "",
@@ -186,21 +191,31 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
   // Load per-employer experience corpus + the career narrative.
   const corpus = await loadCorpus(contextMask);
 
-  // ---- POSITIONING BRIEF ----
-  // The user normally picks an option (or writes their own) in the wizard,
-  // which sends the brief. It is only built here when missing: a legacy
-  // "auto" app being regenerated, or a custom-only choice made before the
-  // brief finished. With no option chosen and no custom text, use option 0.
-  // A failure isn't fatal: custom notes still apply, and the prompts read
-  // the JD themselves.
+  // ---- JOB READ (step 1) ----
+  // Normally built right after the scrape and sent here on contextMask.brief.
+  // It is only built now when missing (an older application being
+  // regenerated). A failure isn't fatal: the CV prompt reads the JD itself.
   if (usesBrief(contextMask) && !contextMask?.brief) {
     await advance("positioning");
     try {
       const sel = contextMask?.experience || [];
       const brief = await buildBrief({ posting, slugs: sel.length ? sel : undefined });
-      const custom = (contextMask?.positioningNotes || "").trim();
-      contextMask = { ...(contextMask || {}), positioning: "brief", brief: { ...brief, selected: custom ? null : 0 } };
+      contextMask = { ...(contextMask || {}), positioning: "brief", brief: { ...brief, selected: null } };
     } catch { /* no brief */ }
+  }
+  // A keyword the job read marked "not claimable" becomes claimable when the
+  // candidate has since stated it as a fact (a "fact" answer for this job, or
+  // a playbook fact). Without this the keyword check kept calling such terms
+  // unbacked after the candidate had confirmed them.
+  if (contextMask?.brief?.keywords?.length) {
+    const pb = await readPlaybook().catch(() => null);
+    const facts = [
+      ...(pb?.facts || []).map(f => f.text),
+      ...(Array.isArray(contextMask.answers) ? contextMask.answers : []).filter(a => a?.scope === "fact").map(a => String(a?.answer || "")),
+    ].join("\n");
+    const keywords = contextMask.brief.keywords.map(k => (!k.claimable && termIn(k.term, facts))
+      ? { ...k, claimable: true, evidence: "stated by you as a fact" } : k);
+    contextMask = { ...contextMask, brief: { ...contextMask.brief, keywords } };
   }
   const orderedCorpus = reorderCorpus(corpus, contextMask);
   const careerNarrative = (await readPreInc42()) || "";
@@ -209,7 +224,7 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
 
   // ---- FIT SCORE ----
   // Normally already known: the positioning brief scores fit when the
-  // candidate is created (brief.mjs, Part 4 of positioning-brief.md) and it
+  // candidate is created (brief.mjs, Part 5 of job-read.md) and it
   // rides here on contextMask.brief.fit. A regenerate with no fresh brief keeps
   // the score the app has. Only when neither exists (own instructions before a
   // brief was built, legacy apps, a brief without a fit) is it scored now with
@@ -248,6 +263,14 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
     await advance("drafting-cv");
     cvBody = await callTailor(CV_PROMPT, posting, filtered, contextMask, "cv", { corpus: cvCorpus, careerNarrative });
   }
+  // ---- THE PITCH (step 2 decides it, in the same call as the CV) ----
+  // Saved on the brief as `chosen`, so the screen review, later section
+  // rewrites and the cover letter all follow the same pitch, and on the app
+  // as `cvPositioning` for the editor's "How this CV pitches you" card.
+  const positioning = normalizePositioning(cvBody.positioning, cvCorpus);
+  if (positioning && contextMask?.brief && usesBrief(contextMask)) {
+    contextMask = { ...contextMask, brief: { ...contextMask.brief, chosen: positioning } };
+  }
   const cvDoc = {
     id: cvId,
     type: "cv",
@@ -272,6 +295,20 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
     });
     if (cvReview.applied) cvDoc.sections = cvReview.sections;
     delete cvReview.sections;
+  }
+
+  // ---- ABOUT, REFINED BY GEMINI (default; the About only) ----
+  // The About is what a recruiter reads and what a screening system weighs
+  // first, so its positioning and wording get one more pass from Gemini
+  // (gemini.mjs#refineAbout, prompts/refine-gemini.md): always the "tight,
+  // high-impact" version. No other part is touched. Never fatal: if Gemini
+  // fails or a check rejects its version, the reviewed draft stands.
+  let aboutRefine = null;
+  if (!contextMask?.skipCvTailoring) {
+    await advance("refining-about");
+    const about = await refineAbout({ app: { cvPositioning: positioning, contextMask }, posting, sections: cvDoc.sections });
+    cvDoc.sections = stripSectionMarkers(about.sections);
+    aboutRefine = about.record;
   }
 
   // ---- FIT SCORE (collect, if it had to be scored here) ----
@@ -314,6 +351,7 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
     companyStage:     pickStr(existing.companyStage,    posting.companyStage),
     companyHeadcount: pickNum(existing.companyHeadcount, posting.companyHeadcount),
     companyHQ:        pickStr(existing.companyHQ,       posting.companyHQ),
+    companyFounded:   pickNum(existing.companyFounded,  posting.companyFounded),
     companyFunding:   pickStr(existing.companyFunding,  posting.companyFunding),
     companyIndustry:  pickStr(existing.companyIndustry, posting.companyIndustry),
     companyWebsite:   pickStr(existing.companyWebsite,  posting.companyWebsite),
@@ -328,8 +366,13 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
     // regenerate the PDF.
     approvals:    { cv: null, cl: null },
     contextMask:  contextMask || null,
+    // The pitch the writer decided (null for a verbatim CV; a regenerate that
+    // returned none keeps the previous one).
+    cvPositioning: contextMask?.skipCvTailoring ? null : (positioning || existing.cvPositioning || null),
     // How the CV was checked (Run History shows it); null for a verbatim CV.
     cvReview,
+    // Whether Gemini's version of the About was used, and why not if not.
+    aboutRefine,
     // Cleared on success → app drops out of the tray and shows on the board as
     // a normal Drafting card. (Stays {state:"failed", inputs} on failure.)
     genStatus:    null,
@@ -348,10 +391,9 @@ async function runGenerate(jobId, { appId, cvId, clId, posting, profile, context
   // user-initiated re-run with changed positioning) logs differently from a
   // brand-new application — it didn't just get "created" or "scraped" again.
   // How it was written: role type + the positioning the user chose.
-  const chosen = usesBrief(contextMask)
-    ? (selectedOption(contextMask?.brief)?.title || (contextMask?.positioningNotes ? "own instructions" : ""))
-    : contextMask?.positioning;
-  const how = [ROLE_TYPE_LABEL[app.roleType] || "Product", chosen ? `positioning: ${chosen}` : ""].filter(Boolean).join(" · ");
+  const chosen = positioning?.pitch
+    || (usesBrief(contextMask) ? (selectedOption(contextMask?.brief)?.title || (contextMask?.positioningNotes ? "own instructions" : "")) : contextMask?.positioning);
+  const how = [ROLE_TYPE_LABEL[app.roleType] || "Product", chosen ? `pitch: ${String(chosen).slice(0, 180)}` : ""].filter(Boolean).join(" · ");
   if (isRegenerate) {
     await appendLog({ id: newLogId(), at: now, kind: "generate", appId, title: `Regenerated application — ${app.company}`, detail: `${app.role} · ${how}`, restorable: false });
   } else {
@@ -396,7 +438,22 @@ async function callTailor(promptFile, posting, profile, contextMask, kind, extra
   ];
 
   pushRoleTypeBlock(lines, posting);
-  pushPositioningBlocks(lines, contextMask);
+  if (kind === "cv") {
+    // Step 2 decides the pitch itself: it gets the job read (no positioning,
+    // nothing from the web lookup), the candidate's answers and the playbook.
+    pushJobReadBlock(lines, usesBrief(contextMask) ? contextMask?.brief : null, { slugs: contextMask?.experience });
+    pushAnswersBlock(lines, contextMask?.answers);
+    pushPlaybookBlock(lines, await readPlaybook().catch(() => null));
+    const prev = contextMask?.brief?.chosen;
+    const notes = (contextMask?.positioningNotes || "").trim().slice(0, 2000);
+    if (prev?.pitch) {
+      lines.push("## Previous draft's pitch (the candidate asked for a new draft: do not simply repeat it unless the instructions below say to keep it)");
+      lines.push(prev.pitch, ...(prev.considered || []).map(c => `Rejected then: "${c.title}": ${c.pitch}`), "");
+    }
+    if (notes) lines.push("## Instructions for this draft (from the candidate: these override everything except the truthfulness floor)", notes, "");
+  } else {
+    pushPositioningBlocks(lines, contextMask);
+  }
 
   pushCorpusBlock(lines, corpus, "Experience corpus (per-employer markdown files; selected via contextMask.experience):");
 
@@ -411,13 +468,16 @@ async function callTailor(promptFile, posting, profile, contextMask, kind, extra
   pushTraitsBlock(lines, profile?.traits, { forCvSummary: kind === "cv" });
 
   lines.push(kind === "cv"
-    ? "Produce the tailored CV per the schema. Wrap the JSON between the sentinels."
+    ? "Decide the pitch, then write the CV to it, per the schema. Wrap the JSON between the sentinels."
     : "Produce the cover letter per the schema. Wrap the JSON between the sentinels.");
 
   return claudeOneShot({
     systemPromptFile: promptFile,
     userMessage: lines.join("\n"),
     expectJson: true,
+    // The CV call now decides the pitch before it writes, so it runs longer
+    // than a plain one-shot: its own budget (CLAUDE_CV_TIMEOUT_MS, default 6 min).
+    ...(kind === "cv" ? { timeoutMs: Number(process.env.CLAUDE_CV_TIMEOUT_MS || 360_000) } : {}),
   });
 }
 
@@ -430,16 +490,26 @@ async function callTailor(promptFile, posting, profile, contextMask, kind, extra
 // `app.cvReview` (+ `sections` when applied, which the caller moves onto the
 // CV doc).
 async function reviewCv({ posting, profile, contextMask, corpus, careerNarrative, draftSections, audit }) {
+  // Facts the candidate added (playbook) or gave in their answers count as
+  // sources too, so a number from them is not flagged as unverified.
+  const playbook = await readPlaybook().catch(() => null);
   const sourceText = [
     JSON.stringify(profile || {}), JSON.stringify(posting || {}), careerNarrative || "",
     ...(corpus || []).flatMap(c => c.files.map(f => f.content)),
+    ...(playbook?.facts || []).map(f => f.text),
+    ...(Array.isArray(contextMask?.answers) ? contextMask.answers : []).map(a => String(a?.answer || "")),
   ].join("\n");
   const draftNumbers = unverifiedNumbers(draftSections, sourceText);
+  // ATS coverage is counted in code (exact match on the JD's spelling), on the
+  // draft and again on the corrected CV.
+  const keywordList = contextMask?.brief?.keywords || [];
+  const draftCoverage = keywordCoverage(draftSections, keywordList);
   const base = {
     at: new Date().toISOString(), ok: false, applied: false, reason: "",
     screen: null, after: null, signals: [], issues: [], gaps: [],
     audit: audit && typeof audit === "object" ? audit : null,
     numberCheck: { draft: draftNumbers, final: draftNumbers },
+    keywords: keywordList.length ? { draft: draftCoverage, final: draftCoverage } : null,
     words: { before: wordCountSections(draftSections), after: wordCountSections(draftSections) },
   };
   try {
@@ -453,6 +523,15 @@ async function reviewCv({ posting, profile, contextMask, corpus, careerNarrative
     lines.push("Draft CV JSON (review and correct this):", "```json", JSON.stringify({ sections: draftSections }, null, 2), "```", "");
     lines.push("Automatic number check (numbers in the draft that a script could not find in the corpus, profile or posting):");
     lines.push(draftNumbers.length ? draftNumbers.map(n => `- ${n.number} in ${n.where}: "${n.text}"`).join("\n") : "(none: every number in the draft appears in the sources; still check each is attached to the right thing)", "");
+    if (keywordList.length) {
+      pushKeywordLines(lines, contextMask.brief);
+      lines.push(`Automatic keyword check on the draft: ${draftCoverage.present.length} of ${draftCoverage.total} claimable keywords present.`);
+      lines.push(`Missing: ${draftCoverage.missing.join(", ") || "none"}`);
+      if (draftCoverage.unbacked.length) lines.push(`Not claimable but present (remove): ${draftCoverage.unbacked.join(", ")}`);
+      lines.push("");
+    }
+    pushAnswersBlock(lines, contextMask?.answers);
+    pushPlaybookBlock(lines, playbook);
     pushCorpusBlock(lines, corpus, "Experience corpus (the only source of truth for facts and numbers):");
     lines.push("Review the draft per the steps and return the corrected CV. Wrap the JSON between the sentinels.");
 
@@ -486,11 +565,54 @@ async function reviewCv({ posting, profile, contextMask, corpus, careerNarrative
     return {
       ...rec, applied: true, reason: "", sections: merged,
       numberCheck: { draft: draftNumbers, final: finalNumbers },
+      keywords: keywordList.length ? { draft: draftCoverage, final: keywordCoverage(merged, keywordList) } : null,
       words: { before: base.words.before, after: wordCountSections(merged) },
     };
   } catch (err) {
     return { ...base, reason: (err && err.message) || String(err) };
   }
+}
+
+// Which of the job read's ATS keywords the CV text contains. Whole-term match,
+// case-insensitive, so "AI" does not match inside "maintain".
+function termIn(term, text) {
+  const esc = String(term).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return !!esc && new RegExp(`(^|[^A-Za-z0-9])${esc}([^A-Za-z0-9]|$)`, "i").test(String(text || ""));
+}
+export function keywordCoverage(sections, keywords) {
+  const text = (sections || []).flatMap(sec => (sec.entries || []).flatMap(e => [
+    ...(e.kvs || []).flat(), e.role || "", ...(e.bullets || []),
+  ])).join("\n");
+  const has = (term) => termIn(term, text);
+  const claimable = (keywords || []).filter(k => k.claimable).map(k => k.term);
+  const other = (keywords || []).filter(k => !k.claimable).map(k => k.term);
+  return {
+    total: claimable.length,
+    present: claimable.filter(has),
+    missing: claimable.filter(t => !has(t)),
+    unbacked: other.filter(has),
+  };
+}
+
+// The `positioning` object the CV writer returns, cleaned up. Null when the
+// model returned no pitch.
+function normalizePositioning(p, corpus) {
+  if (!p || typeof p !== "object") return null;
+  const str = (v) => (typeof v === "string" ? v.trim() : "");
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const company = Object.fromEntries((corpus || []).map(c => [c.slug, c.company]));
+  const story = (x) => ({ slug: str(x?.slug), company: company[str(x?.slug)] || "", story: str(x?.story), proof: str(x?.proof) });
+  const pitch = str(p.pitch);
+  if (!pitch) return null;
+  return {
+    hire: str(p.hire), pitch, identity: str(p.identity),
+    lead: story(p.lead),
+    support: arr(p.support).map(story).filter(x => x.story).slice(0, 3),
+    emphasise: str(p.emphasise), downplay: str(p.downplay), why: str(p.why),
+    considered: arr(p.considered).map(c => ({ title: str(c?.title), pitch: str(c?.pitch), whyNot: str(c?.whyNot) })).filter(c => c.title || c.pitch).slice(0, 3),
+    assumptions: arr(p.assumptions).map(str).filter(Boolean).slice(0, 6),
+    at: new Date().toISOString(),
+  };
 }
 
 // Every number written in the CV that appears nowhere in the sources. Compares
@@ -644,6 +766,7 @@ function pushPositioningContext(lines, contextMask) {
     if (!contextMask?.brief && !contextMask?.positioningNotes) return;
     pushBriefBlock(lines, contextMask.brief, { slugs: contextMask.experience, notes: contextMask.positioningNotes });
     lines.push("Stay consistent with this positioning; it was already decided for the whole CV.", "");
+    pushAnswersBlock(lines, contextMask?.answers);
     return;
   }
   lines.push("## Stored positioning for this application (context only, not yours to change)");
@@ -685,6 +808,7 @@ export async function regenerateCvSummary({ posting, profile, contextMask, corpu
   const lines = regenBaseLines({ posting, profile, contextMask });
   lines.push("target: summary", "");
   pushPositioningContext(lines, contextMask);
+  pushPlaybookBlock(lines, await readPlaybook().catch(() => null));
   lines.push("Current summary (reference only: a full rewrite is fine and expected):", currentSummary || "(none yet)", "");
   const body = cvSections
     .filter(s => s.id === "experience" || s.id === "projects")
@@ -706,6 +830,7 @@ export async function regenerateCvExperienceEntry({ posting, profile, contextMas
   const lines = regenBaseLines({ posting, profile, contextMask });
   lines.push("target: experience", "");
   pushPositioningContext(lines, contextMask);
+  pushPlaybookBlock(lines, await readPlaybook().catch(() => null));
   lines.push("Current entry (role/org/when are fixed; you only rewrite bullets):");
   lines.push("```json", JSON.stringify({ role: entry.role, org: entry.org, when: entry.when, bullets: entry.bullets }, null, 2), "```", "");
   pushCorpusBlock(lines, corpus, "Experience corpus (overview + metrics + projects, for this one employer only):");
@@ -978,7 +1103,7 @@ const EMPHASIS_SLUG = { enterprise: "alation", technical: "inc42", operational: 
 // manual mode's employer.
 function reorderCorpus(corpus, contextMask) {
   const slug = usesBrief(contextMask)
-    ? selectedOption(contextMask?.brief)?.lead?.slug
+    ? (contextMask?.brief?.chosen?.lead?.slug || selectedOption(contextMask?.brief)?.lead?.slug)
     : EMPHASIS_SLUG[contextMask.positioning];
   if (!slug) return corpus;
   const lead = corpus.find(c => c.slug === slug);
@@ -1016,12 +1141,18 @@ const pickFiles = (corpus, names) => (corpus || []).map(b => ({ ...b, files: b.f
 // Slugs sent in full for this application, or null = no tiering (all full).
 export function fullDetailSlugs(corpus, contextMask) {
   if (!trimOn() || !usesBrief(contextMask)) return null;
-  const opt = selectedOption(contextMask?.brief);
-  if (!opt) return null; // own instructions only: we can't know which role they lean on
+  const brief = contextMask?.brief;
+  if (!brief?.ask) return null; // no job read: we can't know which roles matter
+  // Sent in full: the two most recent roles (they carry the CV), plus any
+  // older employer the job read named as the best proof of a signal (very
+  // high overlap) or that the pitch already leans on. Every other employer is
+  // sent in short form: enough for its 1-2 bullets.
   const full = new Set();
-  if (opt.lead?.slug) full.add(opt.lead.slug);
-  for (const s of opt.support || []) if (s?.slug) full.add(s.slug);
-  for (const g of contextMask.brief?.ask?.signals || []) if (g?.proof?.slug) full.add(g.proof.slug);
+  for (const src of [selectedOption(brief), brief.chosen]) {
+    if (src?.lead?.slug) full.add(src.lead.slug);
+    for (const s of src?.support || []) if (s?.slug) full.add(s.slug);
+  }
+  for (const g of brief.ask?.signals || []) if (g?.proof?.slug) full.add(g.proof.slug);
   [...(corpus || [])].sort((a, b) => durationEnd(b.duration) - durationEnd(a.duration)).slice(0, 2).forEach(b => full.add(b.slug));
   return full;
 }

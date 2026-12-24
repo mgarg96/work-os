@@ -1,0 +1,344 @@
+{
+  "rules": [
+    {
+      "id": "pb_f67afbae03",
+      "text": "Draw most of the CV from Alation and Inc42: my last three years, when the most has changed. Use my founder (ShopClips), ShareChat and Viacom18 experience for specifics only where the overlap with the job's requirements is very high; otherwise use those years to show who I am, through traits and values.",
+      "source": "seed",
+      "at": "2026-12-19T14:37:31.677Z"
+    },
+    {
+      "id": "pb_a61071fcd2",
+      "text": "The Summary first says who I am and how I fit the role. Keep it qualitative: clear statements backed by one or two key numbers, never a roster of every metric available.",
+      "source": "seed",
+      "at": "2026-12-19T14:37:31.678Z"
+    },
+    {
+      "id": "pb_0624e12d28",
+      "text": "Experience is outcome-oriented above everything else: what changed because of my work.",
+      "source": "seed",
+      "at": "2026-12-19T14:37:31.678Z"
+    },
+    {
+      "id": "pb_ce70020704",
+      "text": "The CV has to pass an ATS: cover the JD's keywords wherever they are true of my work, in the JD's own spelling.",
+      "source": "seed",
+      "at": "2026-12-19T14:37:31.678Z"
+    },
+    {
+      "id": "pb_ad62b2b201",
+      "text": "Make the best pitch possible for the JD. The fit score is where the honest doubts live; if I apply despite a low score I am seeing something in the role, so the CV argues for me without hedging.",
+      "source": "seed",
+      "at": "2026-12-19T14:37:31.678Z"
+    },
+    {
+      "id": "pb_5f78e4e588",
+      "text": "Lead with the Inc42 Datalab experience, as that is truely a success strory from zero to one journey, built entirely by me end to end with a success attached to it over a decent 2 year period using AI tools",
+      "question": "Which consumer story should lead the CV: ShareChat Jeet11 (B2C fantasy app at 30Cr/mo GMV) or ShopClips (founder who shipped a consumer-facing product end to end)?",
+      "source": "answer",
+      "at": "2026-12-20T09:18:22.575Z"
+    },
+    {
+      "id": "pb_7078ace292",
+      "text": "Match Senior PM level",
+      "question": "This posting is tagged 4-7 years and 'Executive', while you have 8+ years and Head-of-Product scope. Should the CV present at this Senior PM level or signal readiness for a lead/principal scope?",
+      "source": "answer",
+      "at": "2026-12-21T07:33:26.399Z"
+    },
+    {
+      "id": "pb_f65a124a09",
+      "text": "Yes, lead with hands-on analytics. Early on in my career in Viacom18 and ShareChat, these hands-on analytics job was the core, but I have further expanded this in Inc42 while curating the analytics architecture there, in Alation, now working with these tools at the depth of connector level explorations and analyzing querries at fortune 500 enterprise scale both in terms of complexity and volume.",
+      "question": "For hands-on IC data-analyst roles like this one, should your CV foreground your hands-on querying/dashboarding track (Viacom18 50TB SQL/PySpark, Inc42 GCP pipeline) over your product-leadership narrative?",
+      "source": "answer",
+      "at": "2026-12-22T10:39:02.277Z"
+    },
+    {
+      "id": "pb_56fe70ed37",
+      "text": "Foreground lean builder",
+      "question": "The role builds with only 1-2 engineers and rewards hands-on building. Should the CV foreground you as a lean builder (architect stacks, ship front-ends with AI coding tools) as the differentiator, or keep the leader framing?",
+      "source": "answer",
+      "at": "2026-12-23T07:06:52.648Z"
+    },
+    {
+      "id": "pb_fb5ea32b47",
+      "text": "Lead with builder depth",
+      "question": "On every CV, how much should we foreground your hands-on builder depth (SQL, architecting stacks, shipping) versus product-strategy leadership (roadmap, pricing, North Star)?",
+      "source": "answer",
+      "at": "2026-12-23T07:18:19.443Z"
+    },
+    {
+      "id": "pb_a60ce98164",
+      "text": "Lead Alation (closest to this data platform)",
+      "question": "For an enterprise data-platform role like this, should the CV lead with the Alation data-governance/self-service story or the Inc42 Datalabs zero-to-one data product with revenue?",
+      "source": "answer",
+      "at": "2026-12-23T10:21:59.566Z"
+    }
+  ],
+  "facts": [
+    {
+      "id": "pb_a12639393a",
+      "text": "Datalabs paid tiers are my best listings-monetisation story",
+      "question": "The JD requires having owned a paid product on a classifieds or listings platform (premium listings, boosts, seller packages) and naming its revenue. Your files show Datalabs paid tiers/credits at 50L ARR. Which fits best?",
+      "source": "answer",
+      "at": "2026-12-20T08:49:30.250Z"
+    },
+    {
+      "id": "pb_455e8d8620",
+      "text": "Voot at the time of Viacom18 had 100Mn+ monthly active users. ShareChat/Moj had 500Mn+ monthly active users. Inc42 Media had 2 Mn+ monthly active users.",
+      "question": "The JD wants a consumer product with 1M+ users. Jeet11 reached 30Cr/mo GMV but your files don't state its user count. Roughly how many users did it reach?",
+      "source": "answer",
+      "at": "2026-12-20T08:49:30.250Z"
+    },
+    {
+      "id": "pb_0a954364c4",
+      "text": "Yes - I design UI and ship with AI coding tools",
+      "question": "The JD leans hard on a strong sense of design and shipping front-end with AI coding tools (Cursor, v0, Lovable). Your files show you architect stacks and build Next.js front-ends. Do you personally own UI/interaction design and build with AI coding tools?",
+      "source": "answer",
+      "at": "2026-12-20T09:18:22.574Z"
+    },
+    {
+      "id": "pb_0103585810",
+      "text": "Lean on data-platform transferability",
+      "question": "RekNomics is in HR / recruitment services, a domain not in your files. Do you have any HR-tech, recruitment, or workforce-data exposure to surface, or should the CV lean on transferable data-platform depth?",
+      "source": "answer",
+      "at": "2026-12-21T07:33:26.399Z"
+    },
+    {
+      "id": "pb_cb2cfda93c",
+      "text": "As I have worked in Alation as Senior Product Manager, I was not only exposed to Lineage but many more technologies like connectors, ontologies, Agent Studio, Curation Automation, Analytics, Intelligent feeds, Critical Data Manager, all of these are essential to build a trustable AI infrastructure inside any product. Alation is building the trustable context warehouse for AI agents for fortune 500 companies. This include API/integration work and AI/GenAI products. Along with this I have deployed a working product end to end from 0 to 1 at Inc42 Datalabs, mention about this as well.",
+      "question": "The JD weights both technical API/integration work and AI/GenAI products. Should the CV lead the Alation role with the AI agent story (Co-Pilot beta-to-GA) or the enterprise platform/integration strategy (319-case roadmap, connectors)?",
+      "source": "answer",
+      "at": "2026-12-21T07:33:26.399Z"
+    },
+    {
+      "id": "pb_a471b57340",
+      "text": "PowerBI, Looker, Data Studio, Tableau",
+      "question": "The JD wants multi-layered dashboards in modern BI platforms; your files show Power BI at Viacom18. Have you built in Looker, Tableau or Data Studio more recently?",
+      "source": "answer",
+      "at": "2026-12-22T10:39:02.277Z"
+    },
+    {
+      "id": "pb_942a43c6be",
+      "text": "Yes, I have working knowledge of SQL, databases and data engineering concepts. The job closely resembles my current role at Alation to build enterprise Data Governance Platform to discover, govern, measure and trust its own data. This involves owning the vision, roadmap, success metrics and adoption of its enterprise data governance platform(s): metadata management, data quality, stewardship, lineage, access controls, certification, business definitions and trust indicators.",
+      "question": "The JD wants working knowledge of SQL, databases and data engineering concepts. Your files show you architected pipelines (PySpark, PostgreSQL, Kafka, Elasticsearch) but don't name SQL directly. Do you write SQL / work hands-on with queries?",
+      "source": "answer",
+      "at": "2026-12-23T07:13:11.170Z"
+    },
+    {
+      "id": "pb_07d99f630b",
+      "text": "I have worked with enterprise level financial banks as part of my experience in Alation. You can refer to the Alation experience files to know more about this. Lean on Alation experience only for this.",
+      "question": "The JD prefers financial services, payments or regulated-industry experience. Your files show DPDP Act compliance work and regulated enterprise customers, but no payments/FS. Any direct exposure to surface?",
+      "source": "answer",
+      "at": "2026-12-23T07:13:11.170Z"
+    },
+    {
+      "id": "pb_f81edc5963",
+      "text": "Contributed to catalog/stewardship/certification",
+      "question": "The JD lists data stewardship, certification, semantic models and MDM as in-scope. Beyond Lineage, how much of Alation's adjacent layers (catalog, ontologies, stewardship, certification) have you owned or shipped against?",
+      "source": "answer",
+      "at": "2026-12-23T07:13:11.170Z"
+    },
+    {
+      "id": "pb_fc23d53c8f",
+      "text": "Yes, I have developer-facing product work to add. The lineage work which I did in Alation is designed for developers in large enterprises, enabling them to enhance trust in their data governance, involves direct work with multiple analytics tooling (refer to Alation experience for this).",
+      "question": "The JD is built around developers analyzing their own application data (OLAP for developer tools). Your files are data-intelligence products for investors/brands, not developer tooling. Do you have any direct developer-user or dev-tools product experience to surface?",
+      "source": "answer",
+      "at": "2026-12-23T07:18:19.443Z"
+    },
+    {
+      "id": "pb_18eac493eb",
+      "text": "Yes, DuckDB/Parquet/Supabase/columnar/OLAP engines, worked on all of them.",
+      "question": "The JD's nice-to-haves are OLAP, data-warehouse products and the open data ecosystem (DuckDB, Parquet, Supabase). Your files show a BigQuery/Elasticsearch pipeline. Have you worked hands-on with columnar/OLAP engines, DuckDB, Parquet or Supabase?",
+      "source": "answer",
+      "at": "2026-12-23T07:18:19.443Z"
+    },
+    {
+      "id": "pb_216e02a4cb",
+      "text": "Yes, I've owned a client engagement directly. At Alation, the product team works with certain group of clients (fortune 500) to closely understand their requirements and move the roadmap forward.",
+      "question": "This role embeds you full-time in one client's engagement at a services firm; your experience is owning products in-house. Have you worked embedded in a client's team, in a consulting or services setting, or managing an external client as the product owner?",
+      "source": "answer",
+      "at": "2026-12-23T09:48:02.117Z"
+    },
+    {
+      "id": "pb_13e97e0bc1",
+      "text": "Yes, mentored/managed PMs",
+      "question": "The JD asks for mentoring product colleagues and raising product-thinking quality through reviews and feedback. Your files show leading a 10-person cross-functional team. Have you directly mentored or managed other product managers?",
+      "source": "answer",
+      "at": "2026-12-23T09:48:02.117Z"
+    },
+    {
+      "id": "pb_0bc2954620",
+      "text": "Used Snowflake/QuickSight/Sisense",
+      "question": "The JD names cloud data stacks (Snowflake) and BI tools (QuickSight, Sisense). Your files show BigQuery, Elasticsearch, Power BI and PostHog. Have you used any of Snowflake, QuickSight or Sisense directly?",
+      "source": "answer",
+      "at": "2026-12-23T10:16:57.108Z"
+    },
+    {
+      "id": "pb_f724f5a718",
+      "text": "Shipped trained ML classification models",
+      "question": "The JD lists classification models alongside LLMs and extraction. Your files show case classification and AI field extraction. Have you shipped a trained ML classification/extraction model, or was this LLM-driven?",
+      "source": "answer",
+      "at": "2026-12-23T10:16:57.108Z"
+    },
+    {
+      "id": "pb_e4755e14ea",
+      "text": "Figma/Cursor/Lovable/Claude/GPT for specs + code + frontend. An end to end application",
+      "question": "The JD leans hard on building wireframes, mockups and demo flows with AI design tools (Figma plugins, AI prototyping, v0/Lovable/Cursor). Which tools do you actually prototype and ship UI with?",
+      "source": "answer",
+      "at": "2026-12-23T10:19:12.591Z"
+    },
+    {
+      "id": "pb_bc2f9d8788",
+      "text": "No direct exposure, lean on transferability",
+      "question": "The role sits in defense / satellite-and-drone imagery, a domain absent from your files. Do you have any defense, geospatial, ISR, or safety-critical / high-trust product exposure to surface, or should the CV lean purely on transferable AI-product depth?",
+      "source": "answer",
+      "at": "2026-12-23T10:19:12.591Z"
+    },
+    {
+      "id": "pb_3dba926f8d",
+      "text": "Yes, ran scrum/sprints",
+      "question": "The JD asks for agile practice with scrum teams, sprints and personas. Your files show an Epic/Story roadmap but not these. Have you run scrum/sprint ceremonies or used personas directly?",
+      "source": "answer",
+      "at": "2026-12-23T10:21:59.566Z"
+    },
+    {
+      "id": "pb_b8c07c5239",
+      "text": "Alation had many of the fortune 500 physical retail chains has customers, I have worked across all of their data. Refer to Alation experience for more details.",
+      "question": "Target's domain is retail store space-planning and merchandising data. Do you have any physical-retail or merchandising data exposure (e.g. the ShareChat 10,000-outlet network or D2C brands) worth surfacing, or should the CV lean on transferable data-platform depth?",
+      "source": "answer",
+      "at": "2026-12-23T10:21:59.566Z"
+    },
+    {
+      "id": "pb_1bfcd13c89",
+      "text": "Yes, hands-on with dbt, Snowflake and Fivetran",
+      "question": "The JD names hands-on dbt, Snowflake, Fivetran and Airflow. Your files show PySpark, BigQuery and Kafka, plus dbt/Airflow in lineage competitive work. Have you worked directly with any of dbt, Snowflake or Fivetran?",
+      "source": "answer",
+      "at": "2026-12-24T07:14:02.925Z"
+    },
+    {
+      "id": "pb_2f4aaed3ec",
+      "text": "Inc42 is a series A company, that is the startup experience",
+      "question": "The JD requires Series A or B startup experience. Your closest proof is founding an angel-funded startup (ShopClips, 50L) and running Datalabs 0-to-1 inside Inc42. Any venture Series A/B-stage exposure to surface?",
+      "source": "answer",
+      "at": "2026-12-24T07:14:02.925Z"
+    },
+    {
+      "id": "pb_d3610126b8",
+      "text": "Yes, worked with accounting/ERP tools. Also, I have a masters in economics, so I have accounting knowledge as part of my education.",
+      "question": "The JD wants accounting/ERP or double-entry knowledge (Xero, QuickBooks, NetSuite, chart of accounts, reconciliation, close). Have you worked with any of this or closely with accountants/CFOs?",
+      "source": "answer",
+      "at": "2026-12-24T07:16:20.879Z"
+    },
+    {
+      "id": "pb_514f38e0e0",
+      "text": "Yes, mid-market experience",
+      "question": "The JD specifies mid-market customers, not only SMB self-serve. Have you discovered or sold to mid-market finance teams, or is your B2B work mostly PLG self-serve plus enterprise?",
+      "source": "answer",
+      "at": "2026-12-24T07:16:20.879Z"
+    },
+    {
+      "id": "pb_03dcf65818",
+      "text": "Yes, I write SQL and profile data myself routinely",
+      "question": "The JD sets a High technical bar: 'you write SQL unaided and profile data yourself.' Your files show you architecting pipelines and using SQL/PySpark on 50TB+ at Viacom18. Do you still write SQL and profile data hands-on today?",
+      "source": "answer",
+      "at": "2026-12-24T07:19:13.838Z"
+    },
+    {
+      "id": "pb_dc74c19fef",
+      "text": "Use Datalabs Freewall A/B test only. I was able to move the registration rate from 3.28% to 5% using this experiment.",
+      "question": "The JD asks for a strong command of experimentation frameworks. Your files show the Datalabs Freewall A/B test (registration 3.28%, target 5%) but no winning result. Do you have an experiment at Inc42 or Alation with a measured lift?",
+      "source": "answer",
+      "at": "2026-12-24T07:23:16.327Z"
+    },
+    {
+      "id": "pb_ed4a8c466a",
+      "text": "Built the workflow and wrote the prompts myself",
+      "question": "The JD says 'you've actually built something with LLMs'. For Ask Datalabs, did you personally build the 69-node n8n workflow and write its prompts, or design it and direct an engineer?",
+      "source": "answer",
+      "at": "2026-12-24T07:23:16.327Z"
+    },
+    {
+      "id": "pb_1927ffc44c",
+      "text": "At Inc42, as I was the Head of Product, I was also directly responsible for the P&L impact. What is the CAC/LTV for each customer accounting for software/cloud/team cost.",
+      "question": "Razorpay is a payments company and the JD asks for unit economics and P&L impact. Jeet11's retail network was a cash payment layer (wallet recharges, commissions, reconciliation) run to CM1/CM2 profitability. Should ShareChat get expanded space on this CV, or stay brief behind Inc42 and Alation?",
+      "source": "answer",
+      "at": "2026-12-24T07:23:16.328Z"
+    },
+    {
+      "id": "pb_b60d26c62a",
+      "text": "Yes, I write full PRDs and use JTBD/Design Thinking",
+      "question": "The JD asks for Design Thinking / JTBD / Double Diamond and 'high-quality PRDs with user stories, acceptance criteria and edge cases'. Your files show vision docs, Epic/Story frameworks and feature specs. Have you run these named design methods and written formal PRDs?",
+      "source": "answer",
+      "at": "2026-12-24T07:25:20.975Z"
+    },
+    {
+      "id": "pb_c21bada71f",
+      "text": "All of them. Jira/Lineage/Clickup for sprints and Mixpanel/Amplitude for analytics.",
+      "question": "The JD names Jira/Linear/ClickUp for sprints and Mixpanel/Amplitude for analytics. Which of these have you actually run day to day?",
+      "source": "answer",
+      "at": "2026-12-24T07:25:20.975Z"
+    },
+    {
+      "id": "pb_d91142aa51",
+      "text": "8+ years in product and analytics",
+      "question": "The JD requires '8+ years of Product Management experience in SaaS or platform products'. Your titles show PM from ~May 2022, with analyst roles at Viacom18 and early ShareChat before that. How should the CV state your years?",
+      "source": "answer",
+      "at": "2026-12-24T09:11:07.254Z"
+    },
+    {
+      "id": "pb_c878a0d864",
+      "text": "Yes, specified or shipped MCP at Alation",
+      "question": "The JD lists 'MCP Model Context Protocol' as a strong advantage. Your files show agent pipelines and 'headless, agent-consumed lineage' but no MCP. Have you built, specified or used MCP?",
+      "source": "answer",
+      "at": "2026-12-24T09:11:07.254Z"
+    },
+    {
+      "id": "pb_5300457ef0",
+      "text": "Yes, joined customer calls on Co-Pilot answers. This is one of the essential part of the job as a SPM at both Alation and Inc42.",
+      "question": "The JD wants 'direct engagement with customers' on AI behavior, output quality and reasoning. Your files show Co-Pilot transcript and telemetry review. Did you also sit with customers or field teams live to work through wrong Co-Pilot answers?",
+      "source": "answer",
+      "at": "2026-12-24T09:11:07.254Z"
+    },
+    {
+      "id": "pb_1f60775e04",
+      "text": "Yes. At Inc42 Datalabs I cut the PostHog cohorts by the user type (founder, investor, market researcher, CXO), by interest (captured by interaction on application), platform (mobile/desktop), activation stage, saved/viewed companies, user's linkedin profile (if allowed) and found that \"sales/marketing professional\" users in their first 7 days retained far better, and shipped custom messaging via custom coherts, moving retention from 30% to 40% amongst these users.",
+      "question": "The JD's charter is to 'own activation, retention, and monetization' and it wants a PM who thinks in cohorts. Your files show Datalabs at 30% MoM retention but not what you did to move it. Did you run a specific retention or churn-reduction initiative with a measured before and after?",
+      "source": "answer",
+      "at": "2026-12-24T10:08:10.295Z"
+    },
+    {
+      "id": "pb_c5b3bd678d",
+      "text": "Yes. At Inc42 Datalabs the Pro trial converted at about 3% pre-launch. I changed credit limits and paywall placement, which took it to 5% and added roughly 10 Lakh to ARR.",
+      "question": "The JD asks you to 'translate growth levers into P&L impact' on monetization. Your files show you designed the Datalabs 7+7 day Pro trial and tiered credit system, but not how well it converted. What was the trial-to-paid conversion, and did you change pricing or packaging to move it?",
+      "source": "answer",
+      "at": "2026-12-24T10:08:10.295Z"
+    },
+    {
+      "id": "pb_529593d639",
+      "text": "Yes. At Inc42 Datalabs I specified and shipped the subscription checkout on razorpay gateway, tracked payment success and drop-off at the pay step, and fixed any custom payment workflows required by enterprise plan clients.",
+      "question": "Razorpay's product is payments for SME merchants, and 'payments' is not yet claimable from your files; your playbook covers banks as Alation customers only. As the person running Datalabs subscriptions and ShopClips billing, did you personally own a payment or checkout flow: gateway integration, payment success rates, failed-payment recovery?",
+      "source": "answer",
+      "at": "2026-12-24T10:08:10.295Z"
+    },
+    {
+      "id": "pb_6e82d135b0",
+      "text": "Yes, at Inc42 Datalabs I owned search and discovery: I defined how the Elasticsearch indices were ranked and filtered for company/person/article/industry/location, tuned relevance based on user intent/interaction history/platform context, and that moved search-to-click from 40% to 60%.",
+      "question": "The JD puts product discovery first among the core e-commerce flows and names personalization as an AI use case. Your files show Datalabs running on Elasticsearch (5 indices) and Ask Datalabs RAG, but not whether you owned search relevance, ranking or recommendations as a product problem. Have you?",
+      "source": "answer",
+      "at": "2026-12-24T10:17:32.474Z"
+    },
+    {
+      "id": "pb_04f2a9d331",
+      "text": "At ShopClips I built the merchant admin inside Shopify where brands uploaded clips and tagged them to products from their own catalog across 100+ SKUs, and I designed custom workflows to upload data on those SKUs along with various branded content along with other helpful links and information so a brand could go deliver the most personalised recommendations.",
+      "question": "The JD asks for tools built for B2B merchants (multi-SKU inventory managers, repeat sellers) and for listing management. Your files show 50 D2C brands on the ShopClips Shopify app and a 10,000+ outlet network at ShareChat, but not the product those sellers or retailers used themselves. What did you build for the supply side?",
+      "source": "answer",
+      "at": "2026-12-24T10:17:32.474Z"
+    },
+    {
+      "id": "pb_6599239c37",
+      "text": "Yes, at Viacom18 I worked on the Voot mobile app with 100 Mn+ monthly active users from the analytics side, instrumenting and analysing user journeys across the mobile application for the product team, which led to key retention projects and promoting subscriptions in key areas around the Voot Select launch.",
+      "question": "The JD asks for 'intuitive, mobile-first experiences across platforms'. Your files show Next.js web at Datalabs and a Shopify app at ShopClips, and they mention the Jeet11 and Voot apps without saying what you owned on them. Have you owned a native Android or iOS app as the product manager?",
+      "source": "answer",
+      "at": "2026-12-24T10:17:32.474Z"
+    }
+  ]
+}

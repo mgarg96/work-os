@@ -4,12 +4,14 @@ import path from "node:path";
 import { readDoc, writeDoc, readApp, writeApp, readProfile, readPosting, readPreInc42, appendLog, appendOrMergeLog, STORE_PATHS } from "../store.mjs";
 import { newLogId } from "../ids.mjs";
 import { renderCv, renderCl, stripMarkers } from "../render.mjs";
-import { renderPdf } from "../pdf.mjs";
+import { renderPdf, atsNormalize } from "../pdf.mjs";
 import {
   applyMask, loadCorpus, loadCorpusFiles,
   regenerateCvSummary, regenerateCvExperienceEntry, regenerateCvProjectEntry, regenerateCvSkills,
   regenerateCoverLetterDoc, generateReferralQuestionAnswer,
 } from "../tailor.mjs";
+
+import { refineWithGemini, refineAbout } from "../gemini.mjs";
 
 // Shared by every section-level regenerate route below: reconstruct the
 // cached posting (or fall back to the app's own fields if the cache is
@@ -146,6 +148,19 @@ export default async function docsRoutes(app) {
 
   // Approval: render the PDF to a fixed filename per doc-kind so re-approving
   // overwrites instead of accumulating dated artifacts.
+  // The CV as HTML, exactly as the PDF is printed from it. `sections` in the
+  // body (the editor's unsaved state) replaces the saved ones for this render.
+  app.post("/api/docs/:id/preview", async (req, reply) => {
+    const doc = await readDoc(req.params.id);
+    if (!doc) { reply.code(404); return { error: "doc not found" }; }
+    if (doc.type !== "cv") { reply.code(400); return { error: "only the CV has a page preview" }; }
+    const application = await readApp(doc.appId);
+    const profile = await readProfile();
+    const sections = Array.isArray(req.body?.sections) ? req.body.sections : doc.sections;
+    const html = await renderCv({ ...doc, sections }, profile, application);
+    return { html: atsNormalize(html) };
+  });
+
   app.post("/api/docs/:id/approve", async (req, reply) => {
     const doc = await readDoc(req.params.id);
     if (!doc) { reply.code(404); return { error: "doc not found" }; }
@@ -194,6 +209,81 @@ export default async function docsRoutes(app) {
   // re-deciding the framing for the whole CV. `feedback` is used for this one
   // call only and is never written to the doc, the app, or anywhere else.
 
+  // "Refine with Gemini": reword ONE part of a finished draft with Google's
+  // Gemini (gemini.mjs, prompts/refine-gemini.md). It gets the job, the pitch
+  // and the CV for context, never the corpus, and code rejects any number or
+  // skill that was not already in the part. The Summary always gets the
+  // "tight, high-impact" version. Body: {part, entryIndex?,
+  // rowIndex?, feedback?}; part = summary | experience | project | skills for
+  // a CV doc, letter for a cover letter. Logged and revertable like a regenerate.
+  app.post("/api/docs/:id/refine", async (req, reply) => {
+    const doc = await readDoc(req.params.id);
+    if (!doc || !["cv", "cl"].includes(doc.type)) { reply.code(404); return { error: "document not found" }; }
+    const application = await readApp(doc.appId);
+    if (!application) { reply.code(404); return { error: "application not found" }; }
+    const { part: kind, entryIndex, rowIndex } = req.body || {};
+    const feedback = String(req.body?.feedback || "").trim();
+    const { posting } = await loadRegenContext(application);
+    const bad = (msg) => { reply.code(400); return { error: msg }; };
+    let cvSections = doc.sections || [];
+    let part, apply, title;
+
+    if (doc.type === "cl") {
+      if (kind !== "letter") return bad("part must be letter for a cover letter");
+      if (!String(doc.body || "").trim()) return bad("the cover letter is empty");
+      const cv = await readDoc(`doc_cv_${application.id}`).catch(() => null);
+      cvSections = cv?.sections || [];
+      part = { kind, text: doc.body };
+      apply = (out) => ({ body: stripMarkers(out.text) });
+      title = "Refined cover letter (Gemini)";
+    } else {
+      const sid = { summary: "summary", experience: "experience", project: "projects", skills: "skills" }[kind];
+      if (!sid) return bad("part must be summary, experience, project or skills");
+      const si = cvSections.findIndex(s => s.id === sid);
+      if (si < 0) return bad(`no ${sid} section on this CV`);
+      const sec = cvSections[si];
+      const withEntries = (entries) => ({ sections: cvSections.map((s, i) => i !== si ? s : { ...s, entries }) });
+      if (kind === "summary") {
+        const text = sec.entries?.[0]?.kvs?.[0]?.[1] || "";
+        if (!text.trim()) return bad("the summary is empty");
+        part = { kind, text };
+        apply = (out) => withEntries([{ kvs: [[sec.entries[0].kvs[0][0] || "Summary", stripMarkers(out.text)]] }]);
+        title = "Refined Summary (Gemini)";
+      } else if (kind === "skills") {
+        const rows = (sec.entries?.[0]?.kvs || []).filter(r => r?.[0]);
+        if (!rows.length) return bad("the skills section is empty");
+        part = { kind, rows };
+        apply = (out) => withEntries([{ kvs: out.rows }, ...sec.entries.slice(1)]);
+        title = "Refined Skills (Gemini)";
+      } else {
+        const entry = sec.entries?.[entryIndex];
+        if (!entry) return bad("entryIndex out of range");
+        if (entry.kvs) {
+          const row = entry.kvs[rowIndex];
+          if (!row) return bad("rowIndex out of range");
+          part = { kind, name: row[0], text: row[1] };
+          apply = (out) => withEntries(sec.entries.map((e, j) => j !== entryIndex ? e : { ...e, kvs: e.kvs.map((r, k) => k !== rowIndex ? r : [r[0], stripMarkers(out.text)]) }));
+        } else {
+          if (!(entry.bullets || []).some(b => String(b).trim())) return bad("this entry has no bullets");
+          part = { kind, role: entry.role, org: entry.org, when: entry.when, bullets: entry.bullets };
+          apply = (out) => withEntries(sec.entries.map((e, j) => j !== entryIndex ? e : { ...e, bullets: out.bullets.map(stripMarkers) }));
+        }
+        title = kind === "project" ? "Refined project (Gemini)" : `Refined ${entry.role || "role"} (Gemini)`;
+      }
+    }
+
+    let out;
+    try { out = await refineWithGemini({ app: application, posting, sections: cvSections, part, feedback }); }
+    catch (err) { reply.code(502); return { error: err?.message || String(err) }; }
+    const merged = await writeRegeneratedDoc({ doc, patch: apply(out), appId: application.id, title, detail: `${application.company}` });
+    let mergedApp = doc.type === "cv" ? await invalidateApproval(application, "cv") : application;
+    if (kind === "summary") {
+      mergedApp = { ...mergedApp, aboutRefine: { applied: true, reason: "", read: out.read, adjustments: out.adjustments, before: part.text, at: new Date().toISOString() } };
+      await writeApp(mergedApp);
+    }
+    return { doc: merged, app: mergedApp };
+  });
+
   app.post("/api/docs/:id/regenerate-summary", async (req, reply) => {
     const doc = await readDoc(req.params.id);
     if (!doc || doc.type !== "cv") { reply.code(404); return { error: "CV doc not found" }; }
@@ -216,15 +306,19 @@ export default async function docsRoutes(app) {
       currentSummary, cvSections: sections, feedback: req.body?.feedback || "",
     });
 
-    const newSections = sections.map((s, i) => i !== si ? s : {
+    const drafted = sections.map((s, i) => i !== si ? s : {
       ...s,
       entries: [{ kvs: [["Summary", stripMarkers(result.summary || currentSummary)]] }],
     });
+    // Default last step for the About only: Gemini's tight, high-impact
+    // version (gemini.mjs#refineAbout). If it fails, Claude's summary stands.
+    const about = await refineAbout({ app: application, posting, sections: drafted, feedback: req.body?.feedback || "" });
     const merged = await writeRegeneratedDoc({
-      doc, patch: { sections: newSections }, appId: application.id,
-      title: "Regenerated Summary", detail: `${application.company}`,
+      doc, patch: { sections: about.sections }, appId: application.id,
+      title: about.record.applied ? "Regenerated Summary (refined by Gemini)" : "Regenerated Summary", detail: `${application.company}`,
     });
-    const mergedApp = await invalidateApproval(application, "cv");
+    const mergedApp = { ...(await invalidateApproval(application, "cv")), aboutRefine: about.record };
+    await writeApp(mergedApp);
     return { doc: merged, app: mergedApp };
   });
 

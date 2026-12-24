@@ -64,7 +64,22 @@ function profileToTplProfile(profile) {
     name: p.fullName || "",
     headline: p.headline || "",
     contacts,
+    totalExperience: totalExperienceLabel(profile && profile.experience),
   };
+}
+
+// "8+ years": whole years since the earliest role in the profile started
+// (every role, not only those on this CV). Shown beside the Experience
+// heading. Empty when no start date can be read.
+export function totalExperienceLabel(experience, now = new Date()) {
+  let first = Infinity;
+  for (const e of (experience || [])) {
+    const t = Date.parse("1 " + String((e && e.from) || "").trim());
+    if (!Number.isNaN(t)) first = Math.min(first, t);
+  }
+  if (!Number.isFinite(first)) return "";
+  const years = Math.floor((now.getTime() - first) / (365.25 * 24 * 3600 * 1000));
+  return years >= 1 ? years + "+ years" : "";
 }
 
 // ---- Body composers (mirror templates/render.js) ----
@@ -115,7 +130,9 @@ function renderCvBody(tplProfile, doc) {
       return renderJobEntry(e, isProjects);
     }).join("");
     const title = isSummary ? "About" : (sec.name || sec.id);
-    return `<section class="sec"><h2 class="sec-h">${escapeHtml(title)}</h2>${entries}</section>`;
+    const meta = sec.id === "experience" && tplProfile.totalExperience
+      ? ` <span class="sec-h-meta">${escapeHtml(tplProfile.totalExperience)}</span>` : "";
+    return `<section class="sec"><h2 class="sec-h">${escapeHtml(title)}${meta}</h2>${entries}</section>`;
   }).join("\n");
 }
 

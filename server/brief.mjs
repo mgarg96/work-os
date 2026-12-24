@@ -1,31 +1,38 @@
 import { pushRoleTypeBlock, resolveRoleType } from "./role-type.mjs";
-// Positioning brief: what the JD asks for, what the company does, and 4
-// positioning options for the candidate (prompts/positioning-brief.md).
+// Step 1, "Read + Fit" (three-step pipeline, 19 Dec 2026).
 //
-// The USER chooses: one option (`brief.selected`, 0-3), optionally with their
-// own instructions (`contextMask.positioningNotes`), or no option and only
-// their own instructions (`selected: null`). Nothing is auto-picked in the UI.
+// buildBrief (prompts/job-read.md) reads one posting against the candidate's
+// experience and returns the "job read": what the company does, what the role
+// asks for, the signals this reader screens for, a requirement-by-requirement
+// match, the ATS keywords, the fit score and 2-3 questions for the candidate.
+// It no longer proposes positioning options: the pitch is decided by the CV
+// writer (step 2, prompts/generate-cv.md), which saves it back onto the brief
+// as `brief.chosen` so the screen review, section rewrites and the cover
+// letter all follow the same pitch.
 //
-// Lifecycle:
-//   - Built in the background as soon as a scrape finishes (`attachBriefToJob`),
-//     so it is usually ready by the time the user reaches "Pick context".
-//   - The wizard (and the editor's Regenerate dialog) render it with
-//     `PositioningPicker` and send it as `contextMask.brief` with
-//     `contextMask.positioning = "brief"`.
-//   - If missing when generation starts (retry of an older app, or a legacy
-//     `auto` app being regenerated), `runGenerate` builds it and uses
-//     option 0. Saved on the app's contextMask, so retries, regenerates and
-//     section regenerates all follow the same choice.
+// buildLookup (prompts/company-lookup.md) is the web lookup: what the company
+// does today, its direction, how the role fits and anything worth knowing
+// before applying. It is shown to the candidate only and is never sent to the
+// CV writer.
+//
+// Lifecycle: both are built in the background as soon as a scrape finishes and
+// saved on the candidate file (`brief`, `lookup`). The Review & draft screen
+// shows them; the brief travels to drafting as `contextMask.brief`.
+// Older briefs carry `options` + `selected` (the candidate picked an angle by
+// hand): those still work everywhere below.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { claudeOneShot } from "./claude.mjs";
 import * as Jobs from "./jobs.mjs";
-import { readExperienceManifest, readExperienceFile, readCandidate, writeCandidate, readProfile } from "./store.mjs";
+import { readExperienceManifest, readExperienceFile, readCandidate, writeCandidate, readProfile, listCandidates } from "./store.mjs";
 import { normalizeFit } from "./fit.mjs";
+import { readPlaybook, pushPlaybookBlock } from "./playbook.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const BRIEF_PROMPT = path.join(__dirname, "prompts", "positioning-brief.md");
+const BRIEF_PROMPT  = path.join(__dirname, "prompts", "job-read.md");
+const LOOKUP_PROMPT = path.join(__dirname, "prompts", "company-lookup.md");
+const QUESTIONS_PROMPT = path.join(__dirname, "prompts", "refresh-questions.md");
 const BRIEF_FILES = ["overview.md", "projects.md", "metrics.md", "case-study.md"];
 
 // The signal list in prompts/product-signals.md: what a product-leader CV has
@@ -42,15 +49,17 @@ export const SIGNAL_LABEL = {
   leadership: "Leading without authority, trajectory",
 };
 const STRENGTHS = ["strong", "partial", "gap"];
+const MATCH_STATUS = ["met", "partial", "gap"];
+const KEYWORD_KINDS = ["title", "skill", "tool", "method", "domain"];
+const SCOPES = ["job", "always", "fact"];
 
 // "brief" is the current flow; "auto" / absent are legacy apps, which get a
 // brief built at generation time. The manual modes (enterprise, technical, …)
 // are legacy too and keep their old lead-employer directive.
 export const usesBrief = (mask) => !mask?.positioning || mask.positioning === "auto" || mask.positioning === "brief";
 
-// `brief.selected` may be one index (a single angle) or an array of indices
-// (the user combined several angles). selectedOptions returns them all;
-// selectedOption returns the primary (first) for single-use call sites.
+// Legacy: `brief.selected` may be one index or an array of indices into
+// `brief.options` (the candidate picked angles by hand before 19 Dec 2026).
 export function selectedOptions(brief) {
   if (!brief) return [];
   const sel = brief.selected;
@@ -60,8 +69,81 @@ export function selectedOptions(brief) {
 export function selectedOption(brief) {
   return selectedOptions(brief)[0] || null;
 }
+// The questions the candidate answers before a draft (question-rules.md):
+// three, each with detailed suggested answers. If the model came back short,
+// pad with the two that are worth asking on any job.
+function normalizeQuestions(rawQuestions) {
+  const str = (v) => (typeof v === "string" ? v.trim() : "");
+  const questions = (Array.isArray(rawQuestions) ? rawQuestions : [])
+    .map(q => ({
+      question: str(q?.question), why: str(q?.why),
+      options: (Array.isArray(q?.options) ? q.options : []).map(str).filter(Boolean).slice(0, 4),
+      scopeHint: SCOPES.includes(str(q?.scopeHint)) ? str(q.scopeHint) : "fact",
+    }))
+    .filter(q => q.question)
+    .slice(0, 3);
+  const fallback = [
+    { question: "Is there anything this posting asks for that you have done and that is not in your experience files yet?", why: "A real story can turn a gap or a missing keyword into evidence, here and on every later CV.", options: [], scopeHint: "fact" },
+    { question: "What is the one thing this reader should remember about you after reading the CV?", why: "It becomes the claim the Summary opens with.", options: [], scopeHint: "job" },
+  ];
+  for (const f of fallback) { if (questions.length >= 2) break; if (!questions.some(q => q.question === f.question)) questions.push(f); }
+  questions.forEach((q, i) => { q.id = `q${i + 1}`; });
+  return questions;
+}
 
-// `slugs`: employers the options may draw from (contextMask.experience); all
+// The saved questions are out of date when the candidate has added to the
+// playbook (an answer kept as a rule or a fact) since they were written.
+export function questionsStale(brief, playbook) {
+  const stamp = brief?.questionsAt || brief?.generatedAt || "";
+  if (!stamp) return false;
+  const latest = [...(playbook?.rules || []), ...(playbook?.facts || [])]
+    .filter(e => e.source !== "seed").map(e => e.at || "").sort().pop() || "";
+  return latest > stamp;
+}
+
+// New questions for a job that was read earlier, without reading it again:
+// one small call (refresh-questions.md) that gets the saved job read, the
+// profile's roles and the playbook as it is now. The fit score, match,
+// keywords and lookup are left exactly as they are.
+export async function refreshQuestions(candidateId) {
+  const c = await readCandidate(candidateId);
+  if (!c) throw new Error("no such candidate");
+  const b = c.brief?.state === "done" ? c.brief.brief : null;
+  if (!b || !briefIsCurrent(b)) throw new Error("this job has not been read yet");
+  const p = c.posting || {};
+  const profile = await readProfile().catch(() => null);
+  const lines = [
+    "Job posting JSON:", "```json",
+    JSON.stringify({ title: p.title, company: p.company, roleType: p.roleType, requirements: p.requirements, description: String(p.description || "").slice(0, 7000) }, null, 2),
+    "```", "",
+    "Saved job read:", "```json",
+    JSON.stringify({
+      ask: { summary: b.ask?.summary, newBet: b.ask?.newBet, mustHaves: (b.ask?.mustHaves || []).map(m => m.need),
+             signals: (b.ask?.signals || []).map(g => ({ id: g.id, strength: g.strength, why: g.why, proof: g.proof ? `${g.proof.story} (${g.proof.company || g.proof.slug})` : null })) },
+      match: b.match, keywords: (b.keywords || []).map(k => ({ term: k.term, claimable: k.claimable })),
+      fit: b.fit ? { verdict: b.fit.verdict, summary: b.fit.summary } : null,
+    }, null, 2),
+    "```", "",
+    "Candidate roles (from their profile):", "```json",
+    JSON.stringify((profile?.experience || []).map(e => ({ role: e.role, org: e.org, from: e.from, to: e.to, summary: e.summary, bullets: e.bullets })), null, 2),
+    "```", "",
+  ];
+  pushPlaybookBlock(lines, await readPlaybook().catch(() => null));
+  lines.push("Questions already asked for this job:", ...(b.questions || []).map(q => `- ${q.question}`), "",
+    "Write the 3 new questions. Wrap the JSON between the sentinels.");
+  const raw = await claudeOneShot({ systemPromptFile: QUESTIONS_PROMPT, userMessage: lines.join("\n"), expectJson: true });
+  const questions = normalizeQuestions(raw?.questions);
+  if (!(Array.isArray(raw?.questions) && raw.questions.length)) throw new Error("no questions came back");
+  const brief = { ...b, questions, questionsAt: new Date().toISOString() };
+  await patchCandidate(candidateId, { brief: { ...c.brief, brief } });
+  return brief;
+}
+
+// A brief the Review & draft screen can use as it is: read, scored, and
+// carrying the questions the candidate must answer before drafting.
+export const briefIsCurrent = (b) => !!(b?.ask?.signals?.length > 0 && b?.fit && b?.questions?.length > 0);
+
+// `slugs`: employers the read may draw from (contextMask.experience); all
 // corpus employers when omitted.
 export async function buildBrief({ posting, slugs }) {
   const manifest = await readExperienceManifest();
@@ -97,23 +179,22 @@ export async function buildBrief({ posting, slugs }) {
       lines.push(`#### ${slug}/${name}`, "```markdown", r.content.slice(0, 14_000), "```", "");
     }
   }
-  // For the fit score (Part 4 of the prompt): who the candidate is beyond the
-  // corpus. Traits are left out: they are for writing, not for scoring.
+  // For the fit score: who the candidate is beyond the corpus. Traits are
+  // left out: they are for writing, not for scoring.
   const profile = await readProfile().catch(() => null);
   if (profile) {
     const { traits, ...rest } = profile;
     lines.push("Candidate profile JSON (for the fit score):", "```json", JSON.stringify(rest, null, 2), "```", "");
   }
-  lines.push("Produce the fit score and the positioning options per the schema. Wrap the JSON between the sentinels.");
+  pushPlaybookBlock(lines, await readPlaybook().catch(() => null));
+  lines.push("Produce the job read per the schema: company, ask, match, keywords, fit and questions. Wrap the JSON between the sentinels.");
 
-  const raw = await claudeOneShot({ systemPromptFile: BRIEF_PROMPT, userMessage: lines.join("\n"), expectJson: true });
-  // Options are written for one role type; the editor rebuilds them if the
-  // app's role type changes later.
+  const raw = await claudeOneShot({ systemPromptFile: BRIEF_PROMPT, userMessage: lines.join("\n"), expectJson: true, timeoutMs: Number(process.env.CLAUDE_READ_TIMEOUT_MS || 300_000) });
   // `fit` rides on the brief (candidate card, then app.fit at drafting). Null
   // if the model left it out: drafting then scores it with evaluate-fit.md.
   const fit = raw?.fit?.dimensions ? normalizeFit(raw.fit) : null;
   const provenBy = provenSignalsBySlug(profile, all);
-  return { ...normalizeBrief(raw, use, all, provenBy), fit, roleType: resolveRoleType(posting) };
+  return { ...normalizeBrief(raw, use, all, provenBy, fit), fit, roleType: resolveRoleType(posting) };
 }
 
 // Map each signal id -> the employers the user says prove it, parsed from
@@ -135,16 +216,16 @@ function provenSignalsBySlug(profile, manifest) {
   return out;
 }
 
-function normalizeBrief(raw, slugs, manifest, provenBy = {}) {
+const str = (v) => (typeof v === "string" ? v.trim() : "");
+const arr = (v) => (Array.isArray(v) ? v : []);
+
+function normalizeBrief(raw, slugs, manifest, provenBy = {}, fit = null) {
   const ok = new Set(slugs);
-  const str = (v) => (typeof v === "string" ? v.trim() : "");
-  const arr = (v) => (Array.isArray(v) ? v : []);
   const ask = raw?.ask || {};
   const mustHaves = arr(ask.mustHaves).slice(0, 3)
     .map(m => ({ need: str(m?.need), jdQuote: str(m?.jdQuote) }))
     .filter(m => m.need);
   const story = (s) => ({ slug: str(s?.slug), company: manifest[str(s?.slug)]?.company || "", story: str(s?.story), proof: str(s?.proof) });
-  // Optional: briefs built before the signal list existed have none.
   const seen = new Set();
   const signals = arr(ask.signals)
     .map(g => {
@@ -158,30 +239,79 @@ function normalizeBrief(raw, slugs, manifest, provenBy = {}) {
     })
     .filter(g => SIGNAL_LABEL[g.id] && !seen.has(g.id) && seen.add(g.id))
     .slice(0, 4);
-  const options = arr(raw?.options)
-    .map(o => ({
-      title: str(o?.title),
-      pitch: str(o?.pitch),
-      lead: story(o?.lead),
-      support: arr(o?.support).map(story).filter(s => ok.has(s.slug) && s.story).slice(0, 3),
-      emphasise: str(o?.emphasise),
-      downplay: str(o?.downplay),
-      covers: arr(o?.covers).filter(v => Number.isInteger(v) && v >= 0 && v < mustHaves.length),
-      tradeoff: str(o?.tradeoff),
+  if (!str(ask.summary) && !signals.length) throw new Error("the job read came back empty");
+
+  const match = arr(raw?.match)
+    .map(m => {
+      const slug = ok.has(str(m?.slug)) ? str(m.slug) : "";
+      return {
+        requirement: str(m?.requirement), evidence: str(m?.evidence), slug,
+        company: slug ? (manifest[slug]?.company || "") : "",
+        status: MATCH_STATUS.includes(str(m?.status)) ? str(m.status) : "gap",
+      };
+    })
+    .filter(m => m.requirement)
+    .slice(0, 8);
+
+  const kwSeen = new Set();
+  const keywords = arr(raw?.keywords)
+    .map(k => ({
+      term: str(k?.term).slice(0, 80),
+      kind: KEYWORD_KINDS.includes(str(k?.kind)) ? str(k.kind) : "skill",
+      claimable: k?.claimable === true,
+      evidence: str(k?.evidence),
     }))
-    .filter(o => o.title && ok.has(o.lead.slug) && o.lead.story)
-    .slice(0, 4);
-  if (!options.length) throw new Error("no usable positioning options came back");
+    .filter(k => k.term && !kwSeen.has(k.term.toLowerCase()) && kwSeen.add(k.term.toLowerCase()))
+    .slice(0, 20);
+
+  const questions = normalizeQuestions(raw?.questions);
+
   return {
     company: { what: str(raw?.company?.what), source: str(raw?.company?.source) || "jd" },
     ask: {
-      summary: str(ask.summary), mandateQuote: str(ask.mandateQuote),
+      summary: str(ask.summary), newBet: str(ask.newBet), mandateQuote: str(ask.mandateQuote),
       domain: str(ask.domain), userType: str(ask.userType), stage: str(ask.stage), mustHaves, signals,
     },
-    options,
-    selected: null,          // the user's choice; null = none yet / custom only
+    match, keywords, questions,
+    selected: null,          // legacy field (hand-picked option); always null now
+    chosen: null,            // the pitch the CV writer decides (set at drafting)
     slugs,
     generatedAt: new Date().toISOString(),
+  };
+}
+
+// ---- Web lookup (shown to the candidate only) ----------------------------
+// Gets the company name, site, title and JD: nothing about the candidate, so
+// a page that tries to steer the model has nothing personal to reach.
+export async function buildLookup({ posting }) {
+  if (!str(posting?.company)) throw new Error("no company name to look up");
+  const lines = [
+    `Company: ${posting.company}`,
+    posting.companyWebsite ? `Website: ${posting.companyWebsite}` : "",
+    posting.companyMeta ? `Known about it (from the posting): ${posting.companyMeta}` : "",
+    posting.location ? `Job location: ${posting.location}` : "",
+    `Job title: ${posting.title || ""}`,
+    `Today's date: ${new Date().toISOString().slice(0, 10)}`,
+    "",
+    "Job description:",
+    String(posting.description || "").slice(0, 8_000),
+    "",
+    "Look the company up and report per the schema. Wrap the JSON between the sentinels.",
+  ].filter(l => l !== "");
+  const raw = await claudeOneShot({
+    systemPromptFile: LOOKUP_PROMPT, userMessage: lines.join("\n"), expectJson: true,
+    tools: "WebSearch", timeoutMs: Number(process.env.CLAUDE_LOOKUP_TIMEOUT_MS || 300_000),
+  });
+  const url = (v) => (/^https?:\/\//i.test(str(v)) ? str(v) : "");
+  const item = (n) => ({ headline: str(n?.headline), detail: str(n?.detail), date: str(n?.date), url: url(n?.url) });
+  return {
+    what: str(raw?.what), direction: str(raw?.direction), roleFit: str(raw?.roleFit),
+    watch: arr(raw?.watch).map(item).filter(n => n.headline).slice(0, 8),
+    good:  arr(raw?.good).map(item).filter(n => n.headline).slice(0, 4),
+    sources: arr(raw?.sources).map(s => ({ title: str(s?.title), url: url(s?.url) })).filter(s => s.url).slice(0, 12),
+    confidence: ["high", "medium", "low"].includes(str(raw?.confidence)) ? str(raw.confidence) : "low",
+    note: str(raw?.note),
+    checkedAt: new Date().toISOString(),
   };
 }
 
@@ -197,38 +327,87 @@ export function attachBriefToJob(jobId, posting) {
     .catch(err => { j.brief = { state: "failed", error: err?.message || String(err), startedAt }; });
 }
 
-// Build a candidate's positioning options in the background and save them on
-// the candidate file. If the candidate was drafted or dismissed meanwhile, the
-// result is dropped. Never throws.
+// The job read and the web lookup finish at different times and both save
+// onto the same candidate file: run the saves one after another per candidate
+// so neither overwrites the other.
+const saveChains = new Map();
+export function patchCandidate(candidateId, patch) {
+  const prev = saveChains.get(candidateId) || Promise.resolve();
+  const run = prev.then(async () => {
+    const c = await readCandidate(candidateId).catch(() => null);
+    if (c) await writeCandidate({ ...c, ...patch });   // drafted or dismissed meanwhile: dropped
+  });
+  saveChains.set(candidateId, run.catch(() => {}));
+  return run;
+}
+
+// Build a candidate's job read in the background and save it on the candidate
+// file. Never throws.
+// Eager Read + Fit is QUEUED, not fired all at once. A burst of scrapes used to
+// spawn one `claude -p` per candidate, trip the usage limit, and leave the
+// briefs permanently "failed" (silent gaps in the list). Cap the concurrency
+// and retry transient failures so the candidate list scores itself reliably.
+const BRIEF_CONCURRENCY = Math.max(1, Number(process.env.BRIEF_CONCURRENCY || 2));
+const BRIEF_RETRIES     = Math.max(1, Number(process.env.BRIEF_RETRIES || 3));
+let briefActive = 0; const briefWaiting = [];
+function briefSlot(fn) {
+  return new Promise((resolve, reject) => {
+    const run = () => { briefActive++; Promise.resolve().then(fn).then(resolve, reject)
+      .finally(() => { briefActive--; const next = briefWaiting.shift(); if (next) next(); }); };
+    if (briefActive < BRIEF_CONCURRENCY) run(); else briefWaiting.push(run);
+  });
+}
+async function buildBriefRetry(posting) {
+  let err;
+  for (let i = 0; i < BRIEF_RETRIES; i++) {
+    try { return await buildBrief({ posting }); }
+    catch (e) { err = e; if (i < BRIEF_RETRIES - 1) await new Promise(r => setTimeout(r, 8000 * (i + 1))); }
+  }
+  throw err;
+}
+
+// Fire-and-forget from the caller's view: sets "running" now (card shows
+// "scoring…"), then builds through the bounded, retrying queue.
 export async function attachBriefToCandidate(candidateId, posting) {
   const startedAt = Date.now();
-  const save = async (brief) => {
-    const c = await readCandidate(candidateId).catch(() => null);
-    if (c) await writeCandidate({ ...c, brief });
-  };
-  await save({ state: "running", startedAt });
-  buildBrief({ posting })
-    .then(brief => save({ state: "done", brief, startedAt }))
-    .catch(err => save({ state: "failed", error: err?.message || String(err), startedAt }))
+  await patchCandidate(candidateId, { brief: { state: "running", startedAt } });
+  briefSlot(() => buildBriefRetry(posting))
+    .then(brief => patchCandidate(candidateId, { brief: { state: "done", brief, startedAt } }))
+    .catch(err => patchCandidate(candidateId, { brief: { state: "failed", error: err?.message || String(err), startedAt } }))
     .catch(() => {});
 }
 
-// The brief + the user's choice, as a prompt block for the CV / CL / section
-// regenerators. `slugs` (contextMask.experience) drops stories from employers
-// the user excluded after the brief was built.
-export function pushBriefBlock(lines, brief, { slugs, notes } = {}) {
-  const n = (notes || "").trim().slice(0, 2000);
-  if (!brief) {
-    if (n) lines.push("## Positioning chosen by the user", `User's own instructions: ${n}`, "");
-    return;
-  }
-  const allowed = slugs?.length ? new Set(slugs) : null;
-  const keep = (s) => !allowed || allowed.has(s.slug);
-  const opts = selectedOptions(brief);
+// Boot self-heal: re-queue candidates whose eager Read + Fit never completed —
+// "failed", or "running" orphaned by a crash/restart. Runs through the same
+// bounded queue so it can't stampede. `CANDIDATE_SELFHEAL=off` disables it.
+export async function rescoreStaleCandidates() {
+  if (String(process.env.CANDIDATE_SELFHEAL || "").toLowerCase() === "off") return 0;
+  const cands = await listCandidates().catch(() => []);
+  const now = Date.now();
+  const stuck = cands.filter(c => {
+    const b = c?.brief; if (!b || !c.posting) return false;
+    if (b.state === "failed") return true;
+    if (b.state === "running" && now - (b.startedAt || 0) > 10 * 60 * 1000) return true;
+    return false;
+  });
+  for (const c of stuck) attachBriefToCandidate(c.id, c.posting).catch(() => {});
+  return stuck.length;
+}
+export async function attachLookupToCandidate(candidateId, posting) {
+  const startedAt = Date.now();
+  await patchCandidate(candidateId, { lookup: { state: "running", startedAt } });
+  buildLookup({ posting })
+    .then(data => patchCandidate(candidateId, { lookup: { state: "done", data, startedAt } }))
+    .catch(err => patchCandidate(candidateId, { lookup: { state: "failed", error: err?.message || String(err), startedAt } }))
+    .catch(() => {});
+}
 
-  lines.push("## Positioning brief (the user chose this positioning for this application: follow it)");
+// ---- Prompt blocks -------------------------------------------------------
+
+function pushAskLines(lines, brief, keep) {
   if (brief.company?.what) lines.push(`What the company does: ${brief.company.what}`);
   if (brief.ask?.summary) lines.push(`What the role asks for: ${brief.ask.summary}`);
+  if (brief.ask?.newBet) lines.push(`What this role is meant to change: ${brief.ask.newBet}`);
   if (brief.ask?.mandateQuote) lines.push(`JD says: "${brief.ask.mandateQuote}"`);
   lines.push(`Domain: ${brief.ask?.domain || "?"} · Users: ${brief.ask?.userType || "?"} · Stage: ${brief.ask?.stage || "?"}`);
   if (brief.ask?.mustHaves?.length) {
@@ -243,7 +422,66 @@ export function pushBriefBlock(lines, brief, { slugs, notes } = {}) {
       lines.push(`${i + 1}. ${g.id} (${strength})${g.why ? `: ${g.why}` : ""} | ${proof}`);
     });
   }
-  if (opts.length > 1) {
+}
+
+export function pushKeywordLines(lines, brief) {
+  const kw = brief?.keywords || [];
+  if (!kw.length) return;
+  const yes = kw.filter(k => k.claimable), no = kw.filter(k => !k.claimable);
+  lines.push("ATS keywords (exact JD spelling):");
+  if (yes.length) lines.push("Claimable (each must appear at least once):", ...yes.map(k => `- ${k.term} [${k.kind}]${k.evidence ? `: ${k.evidence}` : ""}`));
+  if (no.length) lines.push("Not claimable (must not appear):", ...no.map(k => `- ${k.term} [${k.kind}]${k.evidence ? `: ${k.evidence}` : ""}`));
+}
+
+// Step 2's view of step 1: everything the writer needs to decide the pitch.
+// Deliberately no positioning in it (the writer decides that) and nothing
+// from the web lookup (the CV is argued from the posting alone).
+export function pushJobReadBlock(lines, brief, { slugs } = {}) {
+  lines.push("## Job read (what step 1 learned about this job, from the posting and the candidate's material)");
+  if (!brief) {
+    lines.push("(not available: read the posting yourself for the mandate, the must-haves, the signals and the keywords)", "");
+    return;
+  }
+  const allowed = slugs?.length ? new Set(slugs) : null;
+  const keep = (s) => !allowed || allowed.has(s.slug);
+  pushAskLines(lines, brief, keep);
+  if (brief.match?.length) {
+    lines.push("Requirement match:");
+    brief.match.forEach(m => lines.push(`- ${m.requirement}: ${m.slug && !keep(m) ? "gap" : m.status}${m.evidence ? ` | ${m.slug ? `[${m.slug}] ` : ""}${m.evidence}` : ""}`));
+  }
+  pushKeywordLines(lines, brief);
+  lines.push("");
+}
+
+// The job read + the pitch decided for this application, as a prompt block
+// for the screen review, the section regenerators and the cover letter.
+// `slugs` (contextMask.experience) drops stories from employers excluded
+// after the brief was built.
+export function pushBriefBlock(lines, brief, { slugs, notes } = {}) {
+  const n = (notes || "").trim().slice(0, 2000);
+  if (!brief) {
+    if (n) lines.push("## Positioning chosen by the user", `User's own instructions: ${n}`, "");
+    return;
+  }
+  const allowed = slugs?.length ? new Set(slugs) : null;
+  const keep = (s) => !allowed || allowed.has(s.slug);
+  const opts = selectedOptions(brief);
+  const chosen = brief.chosen?.pitch ? brief.chosen : null;
+
+  lines.push("## Positioning brief (the positioning decided for this application: follow it)");
+  pushAskLines(lines, brief, keep);
+  if (chosen) {
+    lines.push(`CHOSEN POSITIONING: ${chosen.pitch}`);
+    if (chosen.identity) lines.push(`Identity used in the Summary: ${chosen.identity}`);
+    if (chosen.lead?.story && keep(chosen.lead)) lines.push(`LEAD STORY: [${chosen.lead.slug}] ${chosen.lead.story}: ${chosen.lead.proof}`);
+    const support = (chosen.support || []).filter(s => s?.story && keep(s));
+    if (support.length) {
+      lines.push("Supporting stories:");
+      support.forEach(s => lines.push(`- [${s.slug}] ${s.story}: ${s.proof}`));
+    }
+    if (chosen.emphasise) lines.push(`Emphasise: ${chosen.emphasise}`);
+    if (chosen.downplay) lines.push(`Downplay: ${chosen.downplay}`);
+  } else if (opts.length > 1) {
     lines.push(`CHOSEN POSITIONING: the user picked ${opts.length} angles to COMBINE into one CV. Build a single, coherent positioning that draws on all of them: open with the angle strongest for this reader, then weave the other angles' lead and supporting stories through the rest of the CV. Keep one consistent story and never contradict an angle. If the angles disagree on what to emphasise versus downplay, prefer to include (emphasise wins).`);
     opts.forEach((o, i) => {
       lines.push(`Angle ${i + 1} — "${o.title}": ${o.pitch}`);
@@ -264,7 +502,7 @@ export function pushBriefBlock(lines, brief, { slugs, notes } = {}) {
     if (opt.emphasise) lines.push(`Emphasise: ${opt.emphasise}`);
     if (opt.downplay) lines.push(`Downplay: ${opt.downplay}`);
   } else {
-    lines.push("CHOSEN POSITIONING: the user picked none of the generated options; follow their own instructions below and choose the lead story that fits them.");
+    lines.push("CHOSEN POSITIONING: none recorded; follow the candidate's own instructions below and choose the lead story that fits them.");
   }
   if (n) lines.push(`User's own instructions (override everything above where they conflict): ${n}`);
   lines.push("");

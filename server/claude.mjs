@@ -29,9 +29,10 @@ const CLAUDE_BIN      = process.env.CLAUDE_BIN || "claude";
  * @param {string} opts.userMessage      - prompt text passed as the positional arg
  * @param {boolean} [opts.expectJson]    - parse JSON between <<<JSON>>>…<<</JSON>>>
  * @param {number}  [opts.timeoutMs]
+ * @param {string}  [opts.tools]         - built-in tools allowed for this call (default none)
  * @returns {Promise<string|object>}
  */
-export async function claudeOneShot({ systemPromptFile, userMessage, expectJson = false, timeoutMs = DEFAULT_TIMEOUT }) {
+export async function claudeOneShot({ systemPromptFile, userMessage, expectJson = false, timeoutMs = DEFAULT_TIMEOUT, tools = "" }) {
   // Every call is recorded for the Run History page (see trace.mjs).
   const promptPath = systemPromptFile ? resolvePromptFile(systemPromptFile) : null;
   let expandedPrompt = null;
@@ -39,7 +40,7 @@ export async function claudeOneShot({ systemPromptFile, userMessage, expectJson 
   const startedAt = Date.now();
   const io = { stdout: null, stderr: "", usage: null };
   try {
-    const result = await runClaude({ promptPath, userMessage, expectJson, timeoutMs, io });
+    const result = await runClaude({ promptPath, userMessage, expectJson, timeoutMs, io, tools });
     await recordCall({ promptFile: systemPromptFile, expandedPrompt, userMessage, stdout: io.stdout, usage: io.usage, startedAt, endedAt: Date.now(), expectJson });
     return result;
   } catch (err) {
@@ -66,10 +67,12 @@ export async function claudeOneShot({ systemPromptFile, userMessage, expectJson 
 // --output-format json wraps the answer in an envelope that carries the real
 // token usage, which is saved with the trace.
 const LEAN = String(process.env.CLAUDE_LEAN || "").toLowerCase() !== "off";
-function launchArgs(promptPath, userMessage) {
+// `tools`: built-in tools this one call may use (e.g. "WebSearch" for the
+// company lookup). Empty for every other call.
+function launchArgs(promptPath, userMessage, tools = "") {
   const args = ["-p", "--dangerously-skip-permissions", "--output-format", "json"];
   if (LEAN) {
-    args.push("--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "user", "--no-session-persistence");
+    args.push("--tools", tools || "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "user", "--no-session-persistence");
     if (promptPath) args.push("--system-prompt-file", promptPath);
   } else if (promptPath) {
     args.push("--append-system-prompt-file", promptPath);
@@ -97,8 +100,10 @@ function readEnvelope(stdout) {
   return { text: stdout, usage: null, isError: false };
 }
 
-function runClaude({ promptPath, userMessage, expectJson, timeoutMs, io }) {
-  const args = launchArgs(promptPath, userMessage);
+function runClaude({ promptPath, userMessage, expectJson, timeoutMs, io, tools }) {
+  // Pass `tools` through: without it the web lookup ran with no WebSearch,
+  // said "I'll research…" and stopped, so no JSON came back.
+  const args = launchArgs(promptPath, userMessage, tools);
 
   return new Promise((resolve, reject) => {
     let stdout = "";
@@ -143,12 +148,59 @@ function runClaude({ promptPath, userMessage, expectJson, timeoutMs, io }) {
       const candidate = m ? m[1].trim() : firstJsonObject(stdout);
       if (!candidate) return reject(new ClaudeJsonParseError("no JSON sentinels found in claude output", stdout));
       try {
-        resolve(JSON.parse(candidate));
+        resolve(parseLenient(candidate));
       } catch (e) {
         reject(new ClaudeJsonParseError(`JSON.parse failed: ${e.message}`, candidate));
       }
     });
   });
+}
+
+// JSON.parse, and on failure one repair pass for the slips a model makes in
+// long output: a bare word where a value goes (seen: `"claimable":
+// partial_false_placeholder`) and trailing commas.
+// Bare words become strings, so a boolean field reads them as not-true.
+export function parseLenient(text) {
+  try { return JSON.parse(text); }
+  catch (first) {
+    try { return JSON.parse(repairJson(text)); }
+    catch { throw first; }
+  }
+}
+
+export function repairJson(text) {
+  let out = "";
+  let inStr = false, esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      out += ch;
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; out += ch; continue; }
+    // Trailing comma before } or ]
+    if (ch === ",") {
+      const rest = text.slice(i + 1).match(/^\s*([}\]])/);
+      if (rest) continue;
+      out += ch; continue;
+    }
+    // A bare word in value position
+    if (/[A-Za-z_]/.test(ch)) {
+      const word = text.slice(i).match(/^[A-Za-z_][\w.-]*/)[0];
+      const prev = out.replace(/\s+$/, "").slice(-1);
+      if (!["true", "false", "null"].includes(word) && [":", "[", ","].includes(prev)) {
+        out += JSON.stringify(word);
+        i += word.length - 1;
+        continue;
+      }
+      out += word; i += word.length - 1; continue;
+    }
+    out += ch;
+  }
+  return out;
 }
 
 // Best-effort fallback if the model forgot the sentinels.

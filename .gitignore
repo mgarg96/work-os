@@ -4,6 +4,7 @@ node_modules/
 data/*
 !data/profile.yml
 !data/experience/
+!data/playbook.json
 .env
 .DS_Store
 *.log

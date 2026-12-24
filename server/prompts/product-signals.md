@@ -1,4 +1,4 @@
-<!-- Shared by positioning-brief.md, generate-cv.md, regenerate-cv-section.md
+<!-- Shared by job-read.md, generate-cv.md, regenerate-cv-section.md
 and review-cv.md via {{include: …}}. This is the ONE place that says what a
 product-leader CV has to prove today. Edit it here and every step follows.
 Sources and reasoning: docs/pm-signals-research-2026-12.md. -->

@@ -146,6 +146,7 @@
   --layout-max:        1200px;
   --layout-sidebar:    240px;
   --layout-sidebar-collapsed: 56px;
+  --layout-sidebar-open:      240px;  /* width of the closed rail while hovered */
   --layout-topbar:     56px;
 }
 

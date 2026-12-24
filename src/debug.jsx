@@ -118,7 +118,7 @@ const ReviewCard = ({review: r}) => {
           <Icon name={open ? "chevronDown" : "chevronRight"} size={11}/>
           <span className="dbg-step">How a recruiter reads it: {r.screen?.verdict || "not scored"}{r.after?.verdict ? ` → ${r.after.verdict} after fixes` : ""}</span>
           <span className="dbg-spacer"/>
-          <span className="dbg-meta">{(r.issues || []).length} issues · {r.words?.before} → {r.words?.after} words (Summary + Experience + Projects; budget 520-620)</span>
+          <span className="dbg-meta">{(r.issues || []).length} issues · {r.words?.before} → {r.words?.after} words (Summary + Experience + Projects; target 620-720)</span>
         </button>
         {open && (
           <div className="dbg-call-body dbg-review-body">
@@ -153,6 +153,13 @@ const ReviewCard = ({review: r}) => {
                   <li key={i}><b>{n.number}</b> in {n.where} is not in your experience files: check it. "{n.text}"</li>
                 ))}</ul>}
 
+            {r.keywords?.final && <>
+              <div className="dbg-review-h">ATS keyword check (done in code, exact match on the posting's spelling)</div>
+              <div>{r.keywords.final.present.length} of {r.keywords.final.total} keywords you can back are on the CV{r.keywords.draft && r.keywords.draft.present.length !== r.keywords.final.present.length ? ` (the first draft had ${r.keywords.draft.present.length})` : ""}.</div>
+              {r.keywords.final.missing.length > 0 && <div>Missing: {r.keywords.final.missing.join(", ")}</div>}
+              {r.keywords.final.unbacked.length > 0 && <div>On the CV but not backed by your files: check {r.keywords.final.unbacked.join(", ")}</div>}
+            </>}
+
             {r.audit && <>
               <div className="dbg-review-h">The writer's own notes (from the CV call)</div>
               <ul className="dbg-map-list">
@@ -160,6 +167,8 @@ const ReviewCard = ({review: r}) => {
                 {(r.audit.cut || []).map((c, i) => <li key={"c" + i}>Left out: {c}</li>)}
                 {(r.audit.gaps || []).map((c, i) => <li key={"g" + i}>Could not prove: {c}</li>)}
                 {(r.audit.jdTerms || []).length > 0 && <li>JD terms used: {r.audit.jdTerms.join(", ")}</li>}
+                {(r.audit.keywords?.missing || []).map((k, i) => <li key={"k" + i}>Keyword left off: <b>{k.term}</b>{k.need ? ` (${k.need})` : ""}</li>)}
+                {(r.audit.rulesApplied || []).map((c, i) => <li key={"r" + i}>Your rule or answer applied: {c}</li>)}
               </ul>
             </>}
             <div className="dbg-foot">This card describes the CV as it was drafted. Edits you make in the editor afterwards are not re-reviewed.</div>
@@ -303,48 +312,49 @@ const RunsView = ({scopeParam, navigate, onClear}) => {
 // The pipeline, in order, with what each step reads. Kept in step with
 // scrape.mjs / brief.mjs / tailor.mjs / fit.mjs.
 const PIPELINE = [
-  {n: "0", title: "The signal list (what every step is written to prove)", prompt: "product-signals.md (included by steps 3, 5, 6 and section rewrites)", llm: false,
+  {n: "0", title: "The signal list (what every step is written to prove)", prompt: "product-signals.md (included by steps 1, 2, 3 and section rewrites)", llm: false,
    inputs: ["Eight signals a product-leader CV has to show today: outcome and impact (not output), judgment, first-hand customer contact, AI fluency with heft, builder leverage, systems thinking, speed and adaptation, leading without authority",
             "For each: what counts as evidence and what does not, plus the anti-signals (keyword salad, polish without specifics, responsibility lists)",
-            "Edit it in Thought Process (it is a shared file under several steps): positioning, CV writing, the screen review and section rewrites all change with it",
+            "Edit it in Thought Process (it is a shared file under several steps): the job read, the CV, the screen review and section rewrites all change with it",
             "Where it came from: docs/pm-signals-research-2026-12.md (8 Lenny's Podcast episodes + hiring research)"],
    output: "A shared definition of a strong CV, instead of a keyword count"},
-  {n: "1", title: "Scrape the posting", prompt: null, llm: false,
+  {n: "F", title: "Fetch the job post", prompt: null, llm: false,
    inputs: ["LinkedIn: the public guest job fragment (no sign-in); else the live page via Playwright", "Fallbacks: pasted JD text or an uploaded file"],
    output: "Readable page text"},
-  {n: "2", title: "Extract posting", prompt: "extract-posting.md", llm: true,
-   inputs: ["URL", "Page text (first 30,000 characters)"],
-   output: "Posting JSON: title, company, location, salary, description, requirements, company metadata, role type"},
-  {n: "3", title: "Fit score + positioning options", prompt: "positioning-brief.md (+ role-lens.md, product-signals.md, fit-rubric.md)", llm: true,
-   inputs: ["Runs in the background as soon as a posting is scraped, so the candidate card shows a fit score and everything is ready when you draft",
-            "Posting (title, company, description, requirements, role type)", "Role type block",
-            "Every employer's overview.md, projects.md, metrics.md, case-study.md (each ≤ 14,000 characters)",
-            "Your profile without traits (skills, education, notes on targets and preferences): used for the fit score only",
-            "One call does both jobs: until 18 Dec 2026 the fit score was a separate call after the CV"],
-   output: "A fit score 0–100 (five dimension scores from the LLM; the number and verdict are computed in code), what the company does, what the role asks for, 3 must-haves, the 4 signals this reader screens hardest for (each with your best proof and an honest strength: strong / partial / gap), 4 positioning options"},
-  {n: "4", title: "You decide (Candidates → Review & draft)", prompt: null, llm: false,
-   inputs: ["Use the fit score on the card to choose which jobs to pursue (sort by Best fit)", "Confirm details and role type", "See which signals you can prove and which are gaps", "Pick an option and/or write your own instructions", "Choose which employers' context to include"],
-   output: "contextMask: selected employers, brief + chosen option, your notes"},
-  {n: "5", title: "CV draft", prompt: "generate-cv.md (+ cv-summary-rules.md, role-lens.md, product-signals.md)", llm: true,
-   inputs: ["Profile JSON (profile.yml without traits, filtered by your context choices), full posting JSON, context mask, role type block, positioning brief block (chosen option, lead story, ranked signals, emphasise / downplay, your instructions), career narrative pre_inc42.md (≤ 8,000 characters), traits block",
-            "Experience files: all 8 files for the employers your chosen option leans on and your two most recent roles; overview + metrics only for older roles (they get 1-2 bullets). With your own instructions and no option picked, every employer is sent in full", "Traits are used for the Summary only",
-            "How it writes now: plans where each ranked signal is proven before writing; every bullet is result-then-cause and must pass the outcome test; a length budget (about 520-620 words, two pages) weighted to recent and relevant roles; a 3-sentence, 60-85 word Summary; JD terms only where true (about 8-10, once each); Projects only if they add proof; 3-4 Skills rows"],
-   output: "CV sections + an audit (which signal is shown where, what was cut and why, gaps, JD terms used). The audit is never printed on the CV"},
-  {n: "6", title: "CV screen review", prompt: "review-cv.md (+ role-lens.md, product-signals.md)", llm: true,
-   inputs: ["Posting, role type, positioning brief block", "The CV draft from step 5", "The same experience files the CV draft was given (to fact-check)", "A number check done in code: every number in the draft that is not in your profile, experience files or the posting"],
-   output: "A seven-second recruiter verdict (advance / borderline / pass), a 0-2 score per signal, a list of issues with the fix for each, evidence gaps, and a corrected CV"},
-  {n: "7", title: "Accept or reject the correction", prompt: null, llm: false,
-   inputs: ["Code, not the LLM (tailor.mjs#reviewCv)", "Rejected if it changes the sections, adds / removes an Experience entry, or changes a role, employer or date", "Rejected if it introduces any number that is not in your sources", "Education is always kept as drafted; Projects may be dropped when it only repeats Experience", "If rejected or the call fails, the step 5 draft is kept"],
-   output: "The CV you see in the editor + the review card at the top of this application's run (saved as app.cvReview). The application takes its fit score from step 3"},
+  {n: "1", title: "Read + Fit", prompt: "extract-posting.md, then job-read.md (+ role-lens.md, product-signals.md, fit-rubric.md) and company-lookup.md", llm: true,
+   inputs: ["Runs by itself as soon as a posting is fetched, so the candidate card shows a fit score and everything is ready when you open it",
+            "First the page text is turned into fields (title, company, requirements, role type): a small, fast call, so the candidate appears at once",
+            "Then the job read: the posting, the role type, every employer's overview.md, projects.md, metrics.md and case-study.md (each ≤ 14,000 characters), your profile without traits, and your resume playbook",
+            "Alongside it, the web lookup: the company name, site, job title and JD go to a call that may search the web. It gets nothing about you",
+            "The web lookup is shown to you only. It is never sent to step 2: the CV is argued from the posting alone"],
+   output: "A fit score 0-100 (dimension scores from the LLM; the number and verdict are computed in code), what the company does, what the role asks for and what it is meant to change, 3 must-haves, the 4 signals this reader screens hardest for (strong / partial / gap), a requirement-by-requirement match, the ATS keywords (which you can back and which you cannot), 2-3 questions for you. From the web: what the company does today, where it is heading, what this role would change, and anything worth knowing before applying, with sources"},
+  {n: "You", title: "You decide, then answer the questions (Candidates → Review & draft)", prompt: null, llm: false,
+   inputs: ["Use the fit score, the requirement match and the web lookup to decide whether to apply", "Answer every question: drafting stays off until you have", "Give each answer a reach: this job only, every CV from now on (a rule in your resume playbook) or a fact about your experience (evidence from now on)", "Optionally: extra instructions for this CV, which employers to include, role type"],
+   output: "Your answers (saved with the application) and any new playbook rules or facts (Profile → Resume playbook)"},
+  {n: "2", title: "Positioning + CV", prompt: "generate-cv.md (+ cv-summary-rules.md, role-lens.md, product-signals.md)", llm: true,
+   inputs: ["Profile JSON (without traits, filtered by your context choices), full posting JSON, context mask, role type, the job read from step 1 (ask, signals, requirement match, keywords), your answers, your resume playbook, career narrative pre_inc42.md (≤ 8,000 characters), traits",
+            "Experience files: all 8 files for your two most recent roles and for any older employer the job read named as the best proof of a signal; overview + metrics only for the other older roles",
+            "Part A, the pitch: names the hire this reader wants and what the role is meant to change, takes stock of what is true, drafts three angles, tests them and picks one, then plans where each signal, must-have and keyword goes",
+            "Part B, the CV: a Summary that says who you are and why you fit (at most two numbers), outcome-first bullets (one outcome, at most two numbers each), the two most recent roles carrying the page, every keyword you can back in the posting's exact spelling",
+            "Makes the strongest case the facts allow; never invents a fact. Traits are used for the Summary only"],
+   output: "The pitch (with why it won, the two angles turned down and anything it assumed), the CV sections, and an audit (which signal is shown where, what was cut, gaps, keywords used and left off, which of your rules and answers were applied)"},
+  {n: "3", title: "CV screen review", prompt: "review-cv.md (+ role-lens.md, product-signals.md)", llm: true,
+   inputs: ["Posting, role type, the job read and the pitch step 2 chose", "The CV from step 2", "The same experience files step 2 was given (to fact-check), your answers and your playbook",
+            "Two checks done in code and handed to the reviewer: every number in the draft that is not in your sources, and which keywords you can back are missing",
+            "Then code decides whether to take the corrections (tailor.mjs#reviewCv): rejected if they change the sections, add / remove an Experience entry, change a role, employer or date, or introduce a number that is not in your sources. Education is always kept as drafted. If rejected or the call fails, the step 2 draft is kept"],
+   output: "A seven-second recruiter verdict (advance / borderline / pass), a 0-2 score per signal, a list of issues with the fix for each, evidence gaps, the ATS keyword count, and the corrected CV you see in the editor. Saved as app.cvReview and shown on this application's Run History"},
   {n: "CL", title: "Cover letter (only when you ask)", prompt: "generate-cl.md (+ role-lens.md)", llm: true,
-   inputs: ["Not written during drafting: Editor → Cover letter → Write cover letter", "Profile, posting, context mask, role type, the positioning you chose for the CV, career narrative, traits block", "Experience files, trimmed to what the letter uses: overview, case-study, challenges and metrics; older roles as overview + metrics only", "Your optional instructions"],
+   inputs: ["Not written during drafting: Editor → Cover letter → Write cover letter", "Profile, posting, context mask, role type, the pitch the CV was written to, career narrative, traits block", "Experience files, trimmed to what the letter uses: overview, case-study, challenges and metrics; older roles as overview + metrics only", "Your optional instructions"],
    output: "title, addressee, subject, body"},
   {n: "Fit", title: "Re-score the fit (only when you ask)", prompt: "evaluate-fit.md (+ role-lens.md, fit-rubric.md)", llm: true,
-   inputs: ["Editor → Recompute fit, and during drafting only if the application has no score yet (older applications, or your own instructions written before the brief was built)", "Posting", "Profile", "Experience files: overview, metrics, skills and projects (older roles: overview + metrics only)", "Career narrative", "Same rubric as step 3 (fit-rubric.md)"],
+   inputs: ["Editor → Recompute fit, and during drafting only if the application has no score yet (older applications, or your own instructions written before the brief was built)", "Posting", "Profile", "Experience files: overview, metrics, skills and projects (older roles: overview + metrics only)", "Career narrative", "Same rubric as step 1 (fit-rubric.md)"],
    output: "Score 0–100, dimension scores, verdict, summary"},
   {n: "Later", title: "Editor rewrites", prompt: "regenerate-cv-section.md (+ cv-summary-rules.md, role-lens.md, product-signals.md), generate-cl.md, generate-email.md, generate-linkedin-message.md, generate-referral-question.md", llm: true,
-   inputs: ["The stored positioning choice (with its ranked signals) + your feedback text", "Narrower corpus file sets per section", "CV section rewrites follow the same bullet, length and Summary rules as step 5; they are not screen-reviewed"],
+   inputs: ["The pitch this CV was written to (with its ranked signals), your answers, your playbook and your feedback text", "Narrower corpus file sets per section", "CV section rewrites follow the same bullet, length and Summary rules as step 2; they are not screen-reviewed"],
    output: "One section / document at a time"},
+  {n: "Gem", title: "Refine with Gemini (About: always, as the last drafting step; other parts: only when you ask)", prompt: "refine-gemini.md", llm: true,
+   inputs: ["Sent to Google's Gemini, not Claude, for positioning and wording only (the content is already decided): the job posting, the pitch this CV makes, the keywords you can claim, your playbook rules and the whole CV as context", "The one part to reword: the Summary, one role's bullets, one project, the Skills rows or the cover letter, plus your optional note", "Not sent: your experience files, profile or contact details, so it has nothing to add facts from", "Checked in code: a number that was not already in the part is rejected and nothing is saved; a role keeps its title, employer, dates and bullet count; Skills keep their labels and gain no new skill"],
+   output: "About: always the tight, high-impact version, applied automatically after the screen review and after Regenerate summary; if Gemini fails, adds a number or drops a keyword, the drafted About stands and the application page says so. Other parts: reworded only when you press the button (Change log → Revert undoes it)"},
 ];
 
 // #/runs[/:scope] — recorded LLM calls per application / candidate.

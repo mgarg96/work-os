@@ -126,11 +126,12 @@ competitive analysis, unless the JD asks for them.
 - **Cover letter.** Argue the reader's question, not the PM's: ds, "will this
   person get our AI live at a client and keep the client?"; fde, "can this
   person build what the client needs, fast, and choose the right thing?".
-- **Positioning options.** All four options must be angles for this role
-  type (for ds: the enterprise go-live owner, the applied-AI judgement, the
-  commercial operator or founder, the field-to-product loop; for fde: the
-  hands-on builder, the data and integration engineer, the LLM application
-  builder, the builder with product judgement). Never offer a plain PM angle.
+- **The pitch.** Every angle considered, and the one chosen, must be an
+  angle for this role type (for ds: the enterprise go-live owner, the
+  applied-AI judgement, the commercial operator or founder, the
+  field-to-product loop; for fde: the hands-on builder, the data and
+  integration engineer, the LLM application builder, the builder with
+  product judgement). Never a plain PM angle.
 - **Fit score.** Score against this role type's screen list, not PM
   archetypes. For fde, a JD that requires years of professional software
   engineering the corpus does not show is a real gap: say so.

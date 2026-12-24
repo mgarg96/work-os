@@ -19,7 +19,9 @@ import docsRoutes from "./routes/docs.mjs";
 import experienceRoutes from "./routes/experience.mjs";
 import filtersRoutes from "./routes/filters.mjs";
 import candidateRoutes from "./routes/candidates.mjs";
+import { rescoreStaleCandidates } from "./brief.mjs";
 import traceRoutes from "./routes/traces.mjs";
+import playbookRoutes from "./routes/playbook.mjs";
 import { enterTrace, newRunId } from "./trace.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -44,11 +46,14 @@ function routeRunLabel(method, url) {
     [/generate-email$/, "Recruiter email"],
     [/generate-linkedin-message$/, "LinkedIn message"],
     [/referral-questions$/, "Referral question"],
+    [/refresh-questions$/, "New questions"],
+    [/\/docs\/[^/]+\/refine$/, "Refine with Gemini"],
     [/recompute-fit$/, "Recompute fit score"],
-    [/\/apps\/[^/]+\/brief$/, "Rebuild positioning options"],
-    [/ensure-brief$/, "Fit score + positioning options"],
-    [/\/candidates\/[^/]+\/brief$/, "Re-read JD (positioning options)"],
-    [/^\/api\/brief$/, "Positioning options"],
+    [/\/apps\/[^/]+\/brief$/, "Re-read JD (Read + Fit)"],
+    [/ensure-brief$/, "Read + Fit"],
+    [/\/candidates\/[^/]+\/lookup$/, "Company lookup (web)"],
+    [/\/candidates\/[^/]+\/brief$/, "Re-read JD (Read + Fit)"],
+    [/^\/api\/brief$/, "Read + Fit"],
   ];
   for (const [re, label] of table) if (re.test(u)) return label;
   return `${method} ${u}`;
@@ -103,6 +108,7 @@ function buildServer() {
   app.register(docsRoutes);
   app.register(experienceRoutes);
   app.register(filtersRoutes);
+  app.register(playbookRoutes);
 
   app.get("/api/health", async () => {
     const claudeBin = process.env.CLAUDE_BIN || "claude";
@@ -137,6 +143,9 @@ async function main() {
   const orphaned = await reconcileOrphanedGenerations();
   const app = buildServer();
   if (orphaned) app.log.info(`reconciled ${orphaned} orphaned generation(s) → failed (retryable)`);
+  rescoreStaleCandidates()
+    .then(n => { if (n) app.log.info(`candidate self-heal: re-queued ${n} stuck Read + Fit score(s)`); })
+    .catch(() => {});
   try {
     await app.listen({ host: HOST, port: PORT });
     app.log.info(`open http://${HOST}:${PORT}/workos.html`);

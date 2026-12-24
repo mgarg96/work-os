@@ -216,6 +216,11 @@ function reducer(state, action) {
       };
     }
 
+    case "REPLACE_APP": {
+      // Local-only: the server already wrote this application (submissions).
+      if (!action.app) return state;
+      return {...state, applications: state.applications.map(a => a.id === action.app.id ? action.app : a)};
+    }
     case "UPDATE_APP_APPROVAL": {
       // Triggered after a server approval — no log here, the export log is
       // server-emitted and arrives via the next hydrate.
@@ -648,21 +653,34 @@ const Sidebar = ({route, state, navigate, dispatch}) => {
     if (!onBoard) navigate("/board");
   };
 
+  // Closed by default: an icon rail that opens over the page on hover (CSS).
+  // The arrow pins it open; the pin is remembered. Applied as body[data-nav]
+  // so the layout width, the tray and the labels all follow from CSS.
+  const [navOpen, setNavOpen] = useStateA(() => localStorage.getItem("workos.navPinned") === "1");
+  useEffectA(() => {
+    document.body.dataset.nav = navOpen ? "open" : "closed";
+    try { localStorage.setItem("workos.navPinned", navOpen ? "1" : "0"); } catch {}
+  }, [navOpen]);
+
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Main navigation">
       <div className="brand">
         <img src="assets/logo-mark.svg" alt=""/>
         <span className="brand-name">Work <span className="work">OS</span></span>
+        <button className="nav-toggle" onClick={() => setNavOpen(o => !o)}
+          aria-pressed={navOpen} aria-label={navOpen ? "Close sidebar" : "Keep sidebar open"} title={navOpen ? "Close sidebar (it still opens on hover)" : "Keep sidebar open"}>
+          <Icon name="chevronRight" size={13} style={{transform: navOpen ? "rotate(180deg)" : "none"}}/>
+        </button>
       </div>
 
-      <button className={`nav-item ${route.name === "wizard" ? "active" : ""}`} onClick={()=>navigate("/new")}>
+      <button className={`nav-item ${route.name === "wizard" ? "active" : ""}`} onClick={()=>navigate("/new")} title="New application">
         <Icon name="plus" size={14}/> New application
       </button>
-      <button className={`nav-item ${route.name === "candidates" || route.name === "candidate" ? "active" : ""}`} onClick={()=>navigate("/candidates")}>
+      <button className={`nav-item ${route.name === "candidates" || route.name === "candidate" ? "active" : ""}`} onClick={()=>navigate("/candidates")} title="Candidates">
         <Icon name="list" size={14}/> Candidate <span className="badge">{(state.candidates || []).length}</span>
       </button>
       <div className="nav-group">
-        <button className={`nav-item ${onBoard && stage === "all" ? "active" : ""}`} onClick={()=>openStage("all")}>
+        <button className={`nav-item ${onBoard && stage === "all" ? "active" : ""}`} onClick={()=>openStage("all")} title="Applications">
           <Icon name="layout" size={14}/> Applications <span className="badge">{total}</span>
           <span
             className="nav-caret" role="button" tabIndex={0}
@@ -681,19 +699,19 @@ const Sidebar = ({route, state, navigate, dispatch}) => {
         ))}
       </div>
 
-      <button className={`nav-item ${route.name === "profile" ? "active" : ""}`} onClick={()=>navigate("/profile")}>
+      <button className={`nav-item ${route.name === "profile" ? "active" : ""}`} onClick={()=>navigate("/profile")} title="Your context">
         <Icon name="user" size={14}/> Your context
       </button>
 
       {/* Pinned to the bottom (the profile card's margin-top:auto pushes both). */}
       <div className="sidebar-bottom">
-        <button className={`nav-item ${route.name === "know" ? "active" : ""}`} onClick={()=>navigate("/know")}>
+        <button className={`nav-item ${route.name === "know" ? "active" : ""}`} onClick={()=>navigate("/know")} title="Know More">
           <Icon name="book" size={14}/> Know More
         </button>
-        <button className={`nav-item ${route.name === "runs" ? "active" : ""}`} onClick={()=>navigate("/runs")}>
+        <button className={`nav-item ${route.name === "runs" ? "active" : ""}`} onClick={()=>navigate("/runs")} title="Run History">
           <Icon name="activity" size={14}/> Run History
         </button>
-        <button className={`nav-item ${route.name === "logs" ? "active" : ""}`} onClick={()=>navigate("/logs")}>
+        <button className={`nav-item ${route.name === "logs" ? "active" : ""}`} onClick={()=>navigate("/logs")} title="Change log">
           <Icon name="history" size={14}/> Change log <span className="badge">{state.logs.length}</span>
         </button>
       </div>
@@ -873,6 +891,9 @@ const App = () => {
   const [state, dispatch] = useReducer(reducer, undefined, SEED);
   const [route, setRoute] = useStateA(parseRoute());
   const [toasts, setToasts] = useStateA([]);
+  // Applications whose CV just finished drafting: shown as "CV ready" notices
+  // with an Open button until opened or dismissed.
+  const [readyCvs, setReadyCvs] = useStateA([]);
   const [hydrated, setHydrated] = useStateA(false);
 
   // Hydrate from server on mount; reducer takes over after that.
@@ -1073,6 +1094,8 @@ const App = () => {
           ]);
           if (stopped) return;
           dispatch({type: "GEN_DONE", app, cv, cl});
+          // Tell the user the CV can be read now (see the "CV ready" notices).
+          setReadyCvs(r => [...r.filter(x => x.id !== app.id), {id: app.id, company: app.company, role: app.role}]);
         } catch {
           genTracked.current.add(appId);  // finalize failed — retry next tick
         }
@@ -1143,6 +1166,21 @@ const App = () => {
         <Topbar route={route} state={state} navigate={navigate}/>
         {page}
       </div>
+      {readyCvs.filter(r => !(route.name === "editor" && route.params.id === r.id)).length > 0 && (
+        <div className="ready-stack" role="status" aria-live="polite">
+          {readyCvs.filter(r => !(route.name === "editor" && route.params.id === r.id)).map(r => (
+            <div key={r.id} className="ready-card">
+              <Icon name="checkCircle" size={14}/>
+              <div className="ready-card-text">
+                <b>CV ready</b>
+                <span>{[r.company, r.role].filter(Boolean).join(" · ")}</span>
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={() => { setReadyCvs(x => x.filter(y => y.id !== r.id)); navigate(`/app/${r.id}`); }}>Open CV</button>
+              <button className="btn btn-ghost btn-sm" aria-label="Dismiss" onClick={() => setReadyCvs(x => x.filter(y => y.id !== r.id))}><Icon name="x" size={12}/></button>
+            </div>
+          ))}
+        </div>
+      )}
       <ToastRegion toasts={toasts}/>
       <GenerationTray state={state} dispatch={dispatch} navigate={navigate} addToast={addToast}/>
       <CPWTweaks state={state} dispatch={dispatchAndPersist}/>
